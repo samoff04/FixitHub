@@ -1,120 +1,347 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import useSWR from "swr";
 import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Users, MessageCircle, LogOut, UserMinus } from "lucide-react";
-import { fetcher } from "@/hooks/client-hooks";
-import { Card, Avatar, Badge, Button, SkeletonBlock, ErrorState } from "@/components/ui";
-import { useToast } from "@/components/providers";
+import { Check, LogOut, MessageSquare, Send, UserMinus, Users, X } from "lucide-react";
+import { Page } from "@/components/page-shell";
+import { Avatar, Badge, Button, Card, EmptyState, ErrorState, Skeleton, Textarea } from "@/components/ui";
+import { CandidateCard, InviteButton } from "@/components/candidate-card";
+import { FitRing, Meter, Reasons, Tabs } from "@/components/motion";
+import { useSocket, useToast } from "@/components/providers";
+import { api } from "@/lib/api";
+import { fetcher } from "@/lib/fetcher";
+import { roleLabel } from "@/lib/constants";
 
 export default function TeamDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { data: session } = useSession();
   const router = useRouter();
+  const { data: session } = useSession();
+  const meId = (session?.user as any)?.id as string | undefined;
+  const { socket } = useSocket();
   const { push } = useToast();
-  const { data, error, isLoading, mutate } = useSWR(`/api/teams/${id}`, fetcher);
 
-  if (isLoading) return <SkeletonBlock className="h-96" />;
-  if (error) return <ErrorState onRetry={() => mutate()} />;
-  const team = data.team;
-  const meId = (session?.user as any)?.id;
-  const isMember = team.members.some((m: any) => m.userId === meId);
-  const isLeader = team.leaderId === meId;
+  const { data, error, mutate } = useSWR(`/api/teams/${id}`, fetcher, { keepPreviousData: false });
+  const team = data?.team;
+  const isLeader = !!team?.isLeader;
+  const { data: reqs, mutate: mutateReqs } = useSWR(isLeader ? `/api/teams/${id}/requests` : null, fetcher);
+  const { data: recs, mutate: mutateRecs } = useSWR(isLeader ? `/api/teams/${id}/recommendations` : null, fetcher);
 
-  async function join() {
-    const res = await fetch(`/api/teams/${id}/members`, { method: "POST" });
-    const body = await res.json();
-    if (res.ok) {
-      push("Joined the team!", "success");
-      mutate();
-    } else push(body.error ?? "Could not join", "error");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [message, setMessage] = useState("");
+  const [tab, setTab] = useState<"members" | "applications" | "recruit">("members");
+
+  useEffect(() => {
+    if (!socket) return;
+    const refresh = (p: { teamId: string }) => {
+      if (p.teamId === id) {
+        mutate();
+        mutateReqs();
+        mutateRecs();
+      }
+    };
+    socket.on("team:update", refresh);
+    socket.on("request:update", refresh);
+    return () => {
+      socket.off("team:update", refresh);
+      socket.off("request:update", refresh);
+    };
+  }, [socket, id, mutate, mutateReqs, mutateRecs]);
+
+  useEffect(() => {
+    if (!confirmDelete) return;
+    const t = setTimeout(() => setConfirmDelete(false), 4000);
+    return () => clearTimeout(t);
+  }, [confirmDelete]);
+
+  if (error) {
+    return (
+      <Page size="lg">
+        {(error as any).status === 404 ? (
+          <EmptyState icon={Users} title="Team not found" description="It may have been deleted." />
+        ) : (
+          <ErrorState onRetry={() => mutate()} />
+        )}
+      </Page>
+    );
+  }
+  if (!team) {
+    return (
+      <Page size="lg">
+        <Skeleton className="h-44 w-full rounded-xl" />
+        <Skeleton className="mt-4 h-40 w-full rounded-xl" />
+      </Page>
+    );
   }
 
-  async function leave() {
-    await fetch(`/api/teams/${id}/members/${meId}`, { method: "DELETE" });
-    push("Left the team", "info");
-    mutate();
-  }
+  const isMember: boolean = team.isMember;
+  const cap: number = team.capacity ?? team.maxMembers;
+  const full: boolean = team.isFull;
+  const applications: any[] = reqs?.applications ?? [];
+  const invites: any[] = reqs?.invites ?? [];
 
-  async function removeMember(userId: string) {
-    await fetch(`/api/teams/${id}/members/${userId}`, { method: "DELETE" });
-    mutate();
+  async function run(key: string, action: () => Promise<unknown>, success?: string) {
+    setBusy(key);
+    try {
+      await action();
+      if (success) push(success, "success");
+      await Promise.all([mutate(), mutateReqs(), mutateRecs()]);
+    } catch (e) {
+      push(e instanceof Error ? e.message : "Something went wrong.", "error");
+    } finally {
+      setBusy(null);
+    }
   }
 
   async function openChat() {
-    const res = await fetch("/api/conversations", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ teamId: id }),
-    });
-    const body = await res.json();
-    if (res.ok) router.push(`/messages?c=${body.conversation.id}`);
+    setBusy("chat");
+    try {
+      const res = await api("/api/conversations", { method: "POST", body: { teamId: id } });
+      router.push(`/messages?c=${res.conversation.id}`);
+    } catch (e) {
+      push(e instanceof Error ? e.message : "Could not open team chat.", "error");
+      setBusy(null);
+    }
   }
 
-  return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <Card className="space-y-4">
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="font-display text-2xl font-semibold text-white">{team.name}</p>
-            {team.event && <Badge className="mt-2">{team.event.title}</Badge>}
-          </div>
-          <Badge className={team.isOpen ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400" : ""}>
-            {team.isOpen ? "Open" : "Closed"}
-          </Badge>
-        </div>
-        <p className="text-sm text-gray-300">{team.description}</p>
-        <div className="flex flex-wrap gap-1.5">
-          {team.lookingForRoles.map((r: string) => (
-            <Badge key={r}>{r}</Badge>
-          ))}
-        </div>
-        <div className="flex gap-2">
-          {isMember ? (
-            <>
-              <Button onClick={openChat}>
-                <MessageCircle size={14} /> Team chat
-              </Button>
-              {!isLeader && (
-                <Button variant="secondary" onClick={leave}>
-                  <LogOut size={14} /> Leave team
-                </Button>
-              )}
-            </>
-          ) : (
-            team.isOpen && (
-              <Button onClick={join} disabled={team.members.length >= team.maxMembers}>
-                <Users size={14} /> Join team
-              </Button>
-            )
-          )}
-        </div>
-      </Card>
+  async function deleteTeam() {
+    if (!confirmDelete) return setConfirmDelete(true);
+    setBusy("delete");
+    try {
+      await api(`/api/teams/${id}`, { method: "DELETE" });
+      push("Team deleted.", "info");
+      router.push("/teams");
+    } catch (e) {
+      push(e instanceof Error ? e.message : "Could not delete the team.", "error");
+      setBusy(null);
+    }
+  }
 
-      <Card>
-        <p className="mb-3 text-sm font-medium text-gray-200">
-          Members ({team.members.length}/{team.maxMembers})
-        </p>
-        <div className="space-y-2">
-          {team.members.map((m: any) => (
-            <div key={m.id} className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Avatar name={m.user.name} src={m.user.avatarUrl} size={32} online={m.user.isOnline} />
-                <div>
-                  <p className="text-sm text-gray-200">{m.user.name}</p>
-                  <p className="text-xs text-gray-500">{m.role === "LEADER" ? "Leader" : "Member"}</p>
-                </div>
+  const apply = () =>
+    run("apply", () => api(`/api/teams/${id}/requests`, { method: "POST", body: { message: message.trim() || undefined } }), "Request sent. The leader will review it.");
+  const cancelMine = () => run("cancel", () => api(`/api/team-requests/${team.myRequest.id}`, { method: "PATCH", body: { action: "cancel" } }), "Request withdrawn.");
+  const decide = (rid: string, action: "accept" | "decline", name: string) =>
+    run(`${action}-${rid}`, () => api(`/api/team-requests/${rid}`, { method: "PATCH", body: { action } }), action === "accept" ? `${name} joined the team.` : "Request declined.");
+  const invite = (userId: string) => run(`invite-${userId}`, () => api(`/api/teams/${id}/requests`, { method: "POST", body: { userId } }), "Invite sent.");
+
+  const cov = team.coverage;
+
+  return (
+    <Page size="lg">
+      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+        <div className="min-w-0 space-y-4">
+          <Card className="space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h1 className="text-xl font-semibold tracking-tight text-ink">{team.name}</h1>
+                {team.event && (
+                  <Link href={`/events/${team.event.id}`} className="mt-1 inline-block text-sm text-brand-text hover:underline">
+                    {team.event.title}
+                  </Link>
+                )}
               </div>
-              {isLeader && m.role !== "LEADER" && (
-                <button onClick={() => removeMember(m.userId)} className="text-gray-500 hover:text-rose-400" aria-label="Remove member">
-                  <UserMinus size={16} />
-                </button>
+              <Badge tone={team.isOpen && !full ? "success" : "neutral"}>{!team.isOpen ? "Closed" : full ? "Full" : "Recruiting"}</Badge>
+            </div>
+            <p className="text-sm leading-relaxed text-ink-muted">{team.description}</p>
+
+            <div className="flex flex-wrap gap-2 pt-1">
+              {isMember ? (
+                <>
+                  <Button loading={busy === "chat"} onClick={openChat}>
+                    <MessageSquare size={14} /> Team chat
+                  </Button>
+                  {!isLeader && (
+                    <Button variant="secondary" loading={busy === "leave"} onClick={() => run("leave", () => api(`/api/teams/${id}/members/${meId}`, { method: "DELETE" }), "You left the team.")}>
+                      <LogOut size={14} /> Leave
+                    </Button>
+                  )}
+                </>
+              ) : team.myRequest ? (
+                <Button variant="secondary" loading={busy === "cancel"} onClick={cancelMine}>
+                  <X size={14} /> {team.myRequest.kind === "INVITE" ? "Decline invite" : "Withdraw request"}
+                </Button>
+              ) : null}
+            </div>
+
+            {!isMember && team.myRequest?.kind === "INVITE" && (
+              <div className="flex items-center gap-2 rounded-lg border border-brand/30 bg-brand-soft p-3 text-sm text-brand-text">
+                You've been invited to this team.
+                <Button size="sm" className="ml-auto" loading={busy === `accept-${team.myRequest.id}`} onClick={() => decide(team.myRequest.id, "accept", "You")}>
+                  <Check size={14} /> Accept
+                </Button>
+              </div>
+            )}
+
+            {!isMember && !team.myRequest && (
+              <div className="space-y-2 rounded-lg border border-line bg-raised/50 p-3">
+                {team.fit && (
+                  <div className="flex gap-3">
+                    <FitRing value={team.fit.score} size={48} label="Your fit" />
+                    <div className="flex-1">
+                      <p className="mb-1 text-[13px] font-medium text-ink">How you match this team</p>
+                      <Reasons items={team.fit.reasons} max={4} />
+                    </div>
+                  </div>
+                )}
+                {team.isOpen && !full ? (
+                  <>
+                    <Textarea rows={2} maxLength={400} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Say why you'd be a good fit (optional)" />
+                    <Button loading={busy === "apply"} onClick={apply}>
+                      <Send size={14} /> Request to join
+                    </Button>
+                  </>
+                ) : (
+                  <p className="text-sm text-ink-muted">{full ? "This team is full." : "This team isn't accepting requests right now."}</p>
+                )}
+              </div>
+            )}
+
+            {isLeader && (
+              <div className="flex flex-wrap gap-2 border-t border-line pt-3">
+                <Button variant="secondary" size="sm" loading={busy === "toggle"} onClick={() => run("toggle", () => api(`/api/teams/${id}`, { method: "PATCH", body: { isOpen: !team.isOpen } }), team.isOpen ? "Team closed to requests." : "Team reopened.")}>
+                  {team.isOpen ? "Close recruiting" : "Reopen recruiting"}
+                </Button>
+                <Button variant="danger" size="sm" loading={busy === "delete"} onClick={deleteTeam}>
+                  {confirmDelete ? "Click again to confirm" : "Delete team"}
+                </Button>
+              </div>
+            )}
+          </Card>
+
+          <div>
+            <Tabs
+              value={tab}
+              onChange={setTab}
+              tabs={[
+                { value: "members", label: `Members ${team.members.length}/${cap}` },
+                ...(isLeader
+                  ? [
+                      { value: "applications" as const, label: "Requests", count: applications.length },
+                      { value: "recruit" as const, label: "Recruit" },
+                    ]
+                  : []),
+              ]}
+            />
+            <div className="mt-4">
+              {tab === "members" && (
+                <Card className="p-0">
+                  <ul className="stagger divide-y divide-line">
+                    {team.members.map((m: any, i: number) => (
+                      <li key={m.id} style={{ ["--i" as any]: i }} className="flex items-center justify-between gap-3 px-5 py-3">
+                        <Link href={`/profile/${m.user.id}`} className="flex min-w-0 items-center gap-3">
+                          <Avatar name={m.user.name} src={m.user.avatarUrl} online={m.user.isOnline} size={34} />
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium text-ink">{m.user.name}</p>
+                            <p className="truncate text-xs text-ink-faint">
+                              {m.role === "LEADER" ? "Leader" : "Member"}
+                              {m.user.roles?.length ? ` · ${m.user.roles.map(roleLabel).join(", ")}` : ""}
+                            </p>
+                          </div>
+                        </Link>
+                        {isLeader && m.role !== "LEADER" && (
+                          <Button variant="ghost" size="sm" aria-label={`Remove ${m.user.name}`} loading={busy === `remove-${m.userId}`} onClick={() => run(`remove-${m.userId}`, () => api(`/api/teams/${id}/members/${m.userId}`, { method: "DELETE" }), `${m.user.name} was removed.`)}>
+                            <UserMinus size={15} />
+                          </Button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              )}
+
+              {tab === "applications" && isLeader && (
+                <div className="space-y-3">
+                  {applications.length === 0 && invites.length === 0 && (
+                    <EmptyState icon={Users} title="No pending requests" description="When someone asks to join, you'll see them here ranked by how well they fit." />
+                  )}
+                  {applications.map((r) => (
+                    <CandidateCard
+                      key={r.id}
+                      person={{ ...r.user, fit: r.fit, note: r.message }}
+                      action={
+                        <div className="flex gap-1.5">
+                          <Button size="sm" loading={busy === `accept-${r.id}`} onClick={() => decide(r.id, "accept", r.user.name)}>
+                            <Check size={13} /> Accept
+                          </Button>
+                          <Button size="sm" variant="ghost" aria-label="Decline" disabled={busy === `decline-${r.id}`} onClick={() => decide(r.id, "decline", r.user.name)}>
+                            <X size={14} />
+                          </Button>
+                        </div>
+                      }
+                    />
+                  ))}
+                  {invites.length > 0 && (
+                    <>
+                      <p className="pt-2 text-xs font-medium uppercase tracking-wide text-ink-faint">Invites sent</p>
+                      {invites.map((r) => (
+                        <CandidateCard key={r.id} compact person={{ ...r.user, fit: r.fit }} action={<Button size="sm" variant="ghost" onClick={() => run(`cancel-${r.id}`, () => api(`/api/team-requests/${r.id}`, { method: "PATCH", body: { action: "cancel" } }), "Invite withdrawn.")}>Withdraw</Button>} />
+                      ))}
+                    </>
+                  )}
+                </div>
+              )}
+
+              {tab === "recruit" && isLeader && (
+                <div className="space-y-3">
+                  {!recs ? (
+                    <Skeleton className="h-24 rounded-xl" />
+                  ) : recs.candidates.length === 0 ? (
+                    <EmptyState icon={Users} title="No candidates yet" description={team.eventId || team.event ? "Nobody registered for this event is looking for a team right now." : "No other profiles to suggest yet."} />
+                  ) : (
+                    <div className="stagger space-y-3">
+                      {recs.candidates.map((c: any, i: number) => (
+                        <div key={c.id} style={{ ["--i" as any]: i }}>
+                          <CandidateCard person={c} action={<InviteButton pending={c.pending} loading={busy === `invite-${c.id}`} onClick={() => invite(c.id)} />} />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               )}
             </div>
-          ))}
+          </div>
         </div>
-      </Card>
-    </div>
+
+        <aside className="space-y-4">
+          <Card className="space-y-4">
+            <h2 className="text-sm font-medium text-ink">Team coverage</h2>
+            {cov?.coverage === null || cov?.coverage === undefined ? (
+              <p className="text-sm text-ink-muted">No roles or skills listed yet.</p>
+            ) : (
+              <>
+                <div className="flex items-end justify-between">
+                  <span className="font-mono text-2xl font-semibold text-ink">{cov.coverage}%</span>
+                  <span className="text-xs text-ink-faint">of needs covered</span>
+                </div>
+                <Meter value={cov.coverage} tone="success" />
+              </>
+            )}
+            <div className="space-y-2">
+              {team.lookingForRoles.map((r: string) => {
+                const gap = cov?.roleGaps.includes(r);
+                return (
+                  <div key={r} className="flex items-center justify-between text-sm">
+                    <span className="text-ink-muted">{roleLabel(r)}</span>
+                    <Badge tone={gap ? "warning" : "success"}>{gap ? "Open slot" : "Covered"}</Badge>
+                  </div>
+                );
+              })}
+              {(team.lookingForSkills ?? []).map((s: string) => {
+                const gap = cov?.skillGaps.includes(s);
+                return (
+                  <div key={s} className="flex items-center justify-between text-sm">
+                    <span className="text-ink-muted">{s}</span>
+                    <Badge tone={gap ? "warning" : "success"}>{gap ? "Needed" : "Covered"}</Badge>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        </aside>
+      </div>
+    </Page>
   );
 }

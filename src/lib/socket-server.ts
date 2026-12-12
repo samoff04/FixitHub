@@ -17,3 +17,12 @@ export function emitToUser(userId: string, event: string, payload: unknown) {
 export function emitToConversation(conversationId: string, event: string, payload: unknown) {
   io?.to(`conversation:${conversationId}`).emit(event, payload);
 }
+
+/** Put all of a user's live sockets into / out of a conversation room. */
+export function joinUserToConversation(userId: string, conversationId: string) {
+  io?.in(`user:${userId}`).socketsJoin(`conversation:${conversationId}`);
+}
+
+export function removeUserFromConversation(userId: string, conversationId: string) {
+  io?.in(`user:${userId}`).socketsLeave(`conversation:${conversationId}`);
+}

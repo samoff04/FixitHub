@@ -1,143 +1,156 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import useSWR from "swr";
-import { Search, Filter, UserPlus, X, Check } from "lucide-react";
-import { fetcher } from "@/hooks/client-hooks";
+import { Search } from "lucide-react";
+import { Page } from "@/components/page-shell";
+import { Button, Chip, EmptyState, ErrorState, PageHeader, SearchInput, Skeleton } from "@/components/ui";
+import { ConnectionRequests } from "@/components/connection-requests";
 import { UserCard } from "@/components/user-card";
-import { Input, Button, SkeletonBlock, EmptyState, ErrorState, Card, Avatar } from "@/components/ui";
-import { useToast } from "@/components/providers";
-import useSWRImmutable from "swr";
+import { useDebounce } from "@/hooks/use-debounce";
+import { AVAILABILITY_OPTIONS, GOAL_OPTIONS, ROLE_OPTIONS } from "@/lib/constants";
+import { keys } from "@/lib/keys";
 
-const ROLE_OPTIONS = ["frontend", "backend", "designer", "pm", "ml", "mobile", "devops", "data"];
-const GOAL_OPTIONS = ["hackathon", "startup", "research", "portfolio", "open-source"];
+const PAGE_SIZE = 12;
 
 export default function DiscoverPage() {
   const [q, setQ] = useState("");
   const [roles, setRoles] = useState<string[]>([]);
   const [goals, setGoals] = useState<string[]>([]);
+  const [avail, setAvail] = useState<string[]>([]);
   const [page, setPage] = useState(1);
-  const { push } = useToast();
+  const debounced = useDebounce(q.trim(), 300);
 
-  const params = new URLSearchParams({ q, roles: roles.join(","), goals: goals.join(","), page: String(page) });
-  const { data, error, isLoading, mutate } = useSWR(`/api/discover?${params.toString()}`, fetcher);
-  const { data: requestsData, mutate: mutateRequests } = useSWRImmutable("/api/connections", fetcher);
+  useEffect(() => {
+    setPage(1);
+  }, [debounced]);
 
-  function toggle(list: string[], setList: (v: string[]) => void, val: string) {
-    setList(list.includes(val) ? list.filter((x) => x !== val) : [...list, val]);
+  const { data, error, isLoading, isValidating, mutate } = useSWR(keys.discover(debounced, roles, goals, page, avail));
+
+  const activeFilters = roles.length + goals.length + avail.length + (debounced ? 1 : 0);
+  const total: number = data?.total ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  function toggle(list: string[], setList: (value: string[]) => void, value: string) {
+    setList(list.includes(value) ? list.filter((item) => item !== value) : [...list, value]);
     setPage(1);
   }
 
-  async function respond(id: string, action: "accept" | "decline") {
-    const res = await fetch(`/api/connections/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action }),
-    });
-    if (res.ok) {
-      mutateRequests();
-      mutate();
-      push(action === "accept" ? "Connection accepted" : "Request declined", "success");
-    }
+  function clearFilters() {
+    setQ("");
+    setRoles([]);
+    setGoals([]);
+    setAvail([]);
+    setPage(1);
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-semibold text-white">Discover teammates</h1>
-        <p className="mt-1 text-sm text-gray-500">Ranked by match score based on your skills, roles, and goals.</p>
+    <Page>
+      <PageHeader
+        title="Discover"
+        description="People ranked by how well their skills, roles and goals fit yours."
+      />
+
+      <div className="mb-8">
+        <ConnectionRequests />
       </div>
 
-      {requestsData?.incoming?.length > 0 && (
-        <div className="space-y-2">
-          <p className="flex items-center gap-2 text-sm font-medium text-gray-300">
-            <UserPlus size={14} className="text-accent" /> Pending requests
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {requestsData.incoming.map((r: any) => (
-              <Card key={r.id} className="flex items-center gap-3 !p-3">
-                <Avatar name={r.sender.name} src={r.sender.avatarUrl} size={28} />
-                <span className="text-sm text-gray-200">{r.sender.name}</span>
-                <button onClick={() => respond(r.id, "accept")} className="text-emerald-400 hover:text-emerald-300" aria-label="Accept">
-                  <Check size={16} />
-                </button>
-                <button onClick={() => respond(r.id, "decline")} className="text-rose-400 hover:text-rose-300" aria-label="Decline">
-                  <X size={16} />
-                </button>
-              </Card>
+      <div className="space-y-4">
+        <SearchInput
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search by name, username or bio"
+          aria-label="Search people"
+        />
+
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="w-14 text-xs text-ink-faint">Roles</span>
+            {ROLE_OPTIONS.map((role) => (
+              <Chip key={role.value} active={roles.includes(role.value)} onClick={() => toggle(roles, setRoles, role.value)}>
+                {role.label}
+              </Chip>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="w-14 text-xs text-ink-faint">Goals</span>
+            {GOAL_OPTIONS.map((goal) => (
+              <Chip key={goal.value} active={goals.includes(goal.value)} onClick={() => toggle(goals, setGoals, goal.value)}>
+                {goal.label}
+              </Chip>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="w-14 text-xs text-ink-faint">Free</span>
+            {AVAILABILITY_OPTIONS.map((a) => (
+              <Chip key={a.value} active={avail.includes(a.value)} onClick={() => toggle(avail, setAvail, a.value)}>
+                {a.label}
+              </Chip>
             ))}
           </div>
         </div>
-      )}
+      </div>
 
-      <div className="glass flex flex-col gap-3 rounded-2xl p-4">
-        <div className="relative">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
-          <Input
-            className="pl-9"
-            placeholder="Search by name, username, or bio…"
-            value={q}
-            onChange={(e) => {
-              setQ(e.target.value);
-              setPage(1);
-            }}
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <Filter size={14} className="text-gray-500" />
-          {ROLE_OPTIONS.map((r) => (
-            <button
-              key={r}
-              onClick={() => toggle(roles, setRoles, r)}
-              className={`rounded-full border px-3 py-1 transition-colors ${
-                roles.includes(r) ? "border-primary bg-primary/20 text-primary-light" : "border-white/10 text-gray-400 hover:bg-white/5"
-              }`}
-            >
-              {r}
-            </button>
-          ))}
-          <span className="mx-1 h-4 w-px bg-white/10" />
-          {GOAL_OPTIONS.map((g) => (
-            <button
-              key={g}
-              onClick={() => toggle(goals, setGoals, g)}
-              className={`rounded-full border px-3 py-1 transition-colors ${
-                goals.includes(g) ? "border-accent bg-accent/20 text-accent" : "border-white/10 text-gray-400 hover:bg-white/5"
-              }`}
-            >
-              {g}
-            </button>
-          ))}
-        </div>
+      <div className="mb-4 mt-8 flex h-5 items-center justify-between text-sm">
+        <p className="text-ink-muted">
+          {data ? `${total} ${total === 1 ? "person" : "people"}` : ""}
+          {isValidating && data ? <span className="ml-2 text-ink-faint">Updating…</span> : null}
+        </p>
+        {activeFilters > 0 && (
+          <button type="button" onClick={clearFilters} className="text-brand-text hover:underline">
+            Clear filters
+          </button>
+        )}
       </div>
 
       {error ? (
         <ErrorState onRetry={() => mutate()} />
-      ) : isLoading ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      ) : isLoading && !data ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <SkeletonBlock key={i} className="h-52" />
+            <Skeleton key={i} className="h-56 rounded-xl" />
           ))}
         </div>
       ) : data?.users?.length === 0 ? (
-        <EmptyState icon={Search} title="No matches found" description="Try adjusting your filters or search terms." />
+        <EmptyState
+          icon={Search}
+          title={activeFilters > 0 ? "No one matches these filters" : "No other students yet"}
+          description={
+            activeFilters > 0
+              ? "Try removing a filter or searching for something broader."
+              : "People will show up here as they join FixitHub."
+          }
+          action={
+            activeFilters > 0 ? (
+              <Button variant="secondary" size="sm" onClick={clearFilters}>
+                Clear filters
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {data.users.map((u: any) => (
-              <UserCard key={u.id} user={u} />
+          <div className="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {data?.users?.map((u: any, i: number) => (
+              <div key={u.id} style={{ ["--i" as any]: i }}><UserCard user={u} /></div>
             ))}
           </div>
-          <div className="flex justify-center gap-2 pt-2">
-            <Button variant="secondary" disabled={page === 1} onClick={() => setPage((p) => p - 1)}>
-              Previous
-            </Button>
-            <Button variant="secondary" disabled={page * 12 >= data.total} onClick={() => setPage((p) => p + 1)}>
-              Next
-            </Button>
-          </div>
+
+          {pageCount > 1 && (
+            <div className="mt-8 flex items-center justify-center gap-3">
+              <Button variant="secondary" size="sm" disabled={page === 1} onClick={() => setPage((p) => p - 1)}>
+                Previous
+              </Button>
+              <span className="text-sm tabular-nums text-ink-muted">
+                Page {page} of {pageCount}
+              </span>
+              <Button variant="secondary" size="sm" disabled={page >= pageCount} onClick={() => setPage((p) => p + 1)}>
+                Next
+              </Button>
+            </div>
+          )}
         </>
       )}
-    </div>
+    </Page>
   );
 }

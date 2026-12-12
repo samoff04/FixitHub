@@ -1,68 +1,174 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import useSWR from "swr";
+import Link from "next/link";
 import { useParams } from "next/navigation";
-import { CalendarDays, MapPin, Users } from "lucide-react";
-import { fetcher } from "@/hooks/client-hooks";
-import { TeamCard } from "@/components/team-card";
-import { Card, Badge, Button, SkeletonBlock, ErrorState, EmptyState } from "@/components/ui";
-import { useToast } from "@/components/providers";
+import { CalendarDays, Check, MapPin, Plus, Users } from "lucide-react";
+import { Page } from "@/components/page-shell";
+import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, Textarea, Toggle } from "@/components/ui";
+import { TeamBuilder } from "@/components/team-builder";
+import { CountUp } from "@/components/motion";
+import { useSocket, useToast } from "@/components/providers";
+import { api } from "@/lib/api";
+import { fetcher } from "@/lib/fetcher";
+import { buttonStyles } from "@/lib/button-styles";
+
+function formatRange(start: string, end: string) {
+  const o: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
+  return `${new Date(start).toLocaleString(undefined, o)} – ${new Date(end).toLocaleString(undefined, o)}`;
+}
 
 export default function EventDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { push } = useToast();
-  const { data, error, isLoading, mutate } = useSWR(`/api/events/${id}`, fetcher);
+  const { socket } = useSocket();
+  const { data, error, mutate } = useSWR(`/api/events/${id}`, fetcher, { keepPreviousData: false });
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const [noteSaved, setNoteSaved] = useState(true);
 
-  if (isLoading) return <SkeletonBlock className="h-96" />;
-  if (error) return <ErrorState onRetry={() => mutate()} />;
+  useEffect(() => {
+    if (data?.event) setNote(data.event.note ?? "");
+  }, [data?.event?.note]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!socket) return;
+    const refresh = () => mutate();
+    socket.on("team:update", refresh);
+    socket.on("request:update", refresh);
+    return () => {
+      socket.off("team:update", refresh);
+      socket.off("request:update", refresh);
+    };
+  }, [socket, mutate]);
+
+  if (error) {
+    return (
+      <Page size="lg">
+        {(error as any).status === 404 ? <EmptyState icon={CalendarDays} title="Event not found" description="It may have been removed." /> : <ErrorState onRetry={() => mutate()} />}
+      </Page>
+    );
+  }
+  if (!data) {
+    return (
+      <Page size="lg">
+        <Skeleton className="h-52 w-full rounded-xl" />
+        <Skeleton className="mt-4 h-40 w-full rounded-xl" />
+      </Page>
+    );
+  }
+
   const event = data.event;
+  const joined: boolean = event.isJoined;
+  const ended = new Date(event.endDate) < new Date();
+  const onTeam = !!event.myTeamId;
+  const iLead: boolean = !!event.iLead;
 
-  async function toggleJoin() {
-    const res = await fetch(`/api/events/${id}/join`, { method: event.isJoined ? "DELETE" : "POST" });
-    if (res.ok) {
-      push(event.isJoined ? "Left event" : "Joined event!", "success");
-      mutate();
+  async function act(fn: () => Promise<unknown>, ok: string) {
+    setBusy(true);
+    try {
+      await fn();
+      push(ok, "success");
+      await mutate();
+    } catch (e) {
+      push(e instanceof Error ? e.message : "Something went wrong.", "error");
+    } finally {
+      setBusy(false);
     }
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <Page size="lg">
       <Card className="space-y-4">
-        <div className="flex items-start justify-between">
-          <div>
-            <Badge className="border-primary/30 bg-primary/10 text-primary-light">{event.type}</Badge>
-            <p className="font-display mt-2 text-2xl font-semibold text-white">{event.title}</p>
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <Badge tone="brand">{event.type}</Badge>
+            <h1 className="mt-3 text-xl font-semibold tracking-tight text-ink">{event.title}</h1>
+            <p className="mt-1 text-sm text-ink-faint">Hosted by {event.organizer.name}</p>
           </div>
-          <Button variant={event.isJoined ? "secondary" : "primary"} onClick={toggleJoin}>
-            {event.isJoined ? "Leave event" : "Join event"}
-          </Button>
+          {!ended &&
+            (joined ? (
+              <Button variant="secondary" loading={busy} onClick={() => act(() => api(`/api/events/${id}/join`, { method: "DELETE" }), "You left the event.")} className="shrink-0">
+                <Check size={14} /> Going
+              </Button>
+            ) : (
+              <Button loading={busy} onClick={() => act(() => api(`/api/events/${id}/join`, { method: "POST", body: { lookingForTeam: true } }), "You're in. Find your team below.")} className="shrink-0">
+                Join event
+              </Button>
+            ))}
         </div>
-        <p className="text-sm text-gray-300">{event.description}</p>
-        <div className="flex flex-wrap gap-4 text-sm text-gray-500">
-          <span className="flex items-center gap-1">
-            <CalendarDays size={14} /> {new Date(event.startDate).toLocaleDateString()} – {new Date(event.endDate).toLocaleDateString()}
-          </span>
-          <span className="flex items-center gap-1">
-            <MapPin size={14} /> {event.isOnline ? "Online" : event.location ?? "TBD"}
-          </span>
-          <span className="flex items-center gap-1">
-            <Users size={14} /> {event._count.participants} participants · {event._count.teams} teams
-          </span>
-        </div>
+        <p className="text-sm leading-relaxed text-ink-muted">{event.description}</p>
+        <dl className="grid gap-3 border-t border-line pt-4 text-sm sm:grid-cols-4">
+          <div>
+            <dt className="mb-1 flex items-center gap-1.5 text-xs text-ink-faint"><CalendarDays size={13} /> When</dt>
+            <dd className="text-ink-muted">{formatRange(event.startDate, event.endDate)}</dd>
+          </div>
+          <div>
+            <dt className="mb-1 flex items-center gap-1.5 text-xs text-ink-faint"><MapPin size={13} /> Where</dt>
+            <dd className="text-ink-muted">{event.isOnline ? "Online" : event.location ?? "To be announced"}</dd>
+          </div>
+          <div>
+            <dt className="mb-1 flex items-center gap-1.5 text-xs text-ink-faint"><Users size={13} /> Going</dt>
+            <dd className="font-mono text-ink"><CountUp value={event._count.participants} /> · {event._count.teams} teams</dd>
+          </div>
+          <div>
+            <dt className="mb-1 text-xs text-ink-faint">Team size</dt>
+            <dd className="text-ink-muted">Up to {event.maxTeamSize}</dd>
+          </div>
+        </dl>
       </Card>
 
-      <div>
-        <p className="mb-3 text-sm font-medium text-gray-200">Teams for this event</p>
-        {event.teams.length === 0 ? (
-          <EmptyState icon={Users} title="No teams yet" description="Start one from the Teams page and link it to this event." />
-        ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {event.teams.map((t: any) => (
-              <TeamCard key={t.id} team={{ ...t, event: { id: event.id, title: event.title } }} />
-            ))}
+      {joined && !ended && !onTeam && (
+        <Card className="mt-4 space-y-3">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-medium text-ink">I'm looking for a team</p>
+              <p className="text-xs text-ink-muted">Leaders can see you in their recruit list and invite you.</p>
+            </div>
+            <Toggle
+              label="Looking for a team"
+              checked={event.lookingForTeam}
+              onChange={(v) => act(() => api(`/api/events/${id}/join`, { method: "PATCH", body: { lookingForTeam: v } }), v ? "Visible to team leaders." : "Hidden from recruiting.")}
+            />
           </div>
+          {event.lookingForTeam && (
+            <div className="space-y-2">
+              <Textarea rows={2} maxLength={200} value={note} onChange={(e) => { setNote(e.target.value); setNoteSaved(false); }} placeholder="One line about what you want to build (optional)" />
+              <Button size="sm" variant="secondary" disabled={noteSaved} onClick={() => act(async () => { await api(`/api/events/${id}/join`, { method: "PATCH", body: { note } }); setNoteSaved(true); }, "Note saved.")}>
+                Save note
+              </Button>
+            </div>
+          )}
+        </Card>
+      )}
+
+      <div className="mt-8">
+        {!joined && !ended ? (
+          <EmptyState icon={Users} title="Join to unlock the Team Builder" description="See teams ranked by how well your skills fill their gaps, and people who'd complete yours." />
+        ) : ended ? (
+          <EmptyState icon={CalendarDays} title="This event has ended" description="Teams are archived read-only." />
+        ) : (
+          <TeamBuilder eventId={id} iLead={iLead} onChanged={() => mutate()} />
         )}
       </div>
-    </div>
+
+      <div className="mb-4 mt-10 flex items-center justify-between">
+        <h2 className="text-base font-medium text-ink">All teams ({event.teams.length})</h2>
+        {!ended && !onTeam && joined && (
+          <Link href={`/teams?event=${id}`} className={buttonStyles({ variant: "secondary", size: "sm" })}>
+            <Plus size={14} /> Create a team
+          </Link>
+        )}
+      </div>
+      <div className="stagger grid gap-2 sm:grid-cols-2">
+        {event.teams.map((t: any, i: number) => (
+          <Link key={t.id} href={`/teams/${t.id}`} style={{ ["--i" as any]: Math.min(i, 8) }} className="lift flex items-center justify-between rounded-lg border border-line bg-surface px-4 py-3 text-sm hover:border-line-strong">
+            <span className="truncate text-ink">{t.name}</span>
+            <span className="text-xs text-ink-faint">{t.members.length}/{Math.min(t.maxMembers, event.maxTeamSize)}</span>
+          </Link>
+        ))}
+      </div>
+    </Page>
   );
 }

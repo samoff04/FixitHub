@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { UserPlus, Check, Clock, Sparkles } from "lucide-react";
-import { motion } from "framer-motion";
-import { Card, Avatar, Badge, Button } from "./ui";
+import { Check, Clock, UserPlus } from "lucide-react";
+import { Avatar, Badge, Button } from "./ui";
+import { FitRing, Reasons } from "./motion";
 import { useToast } from "./providers";
+import { api } from "@/lib/api";
+import { availabilityLabel, matchLabel, roleLabel } from "@/lib/constants";
 import type { ApiUser } from "@/types";
 
 export function UserCard({ user }: { user: ApiUser }) {
@@ -13,69 +15,76 @@ export function UserCard({ user }: { user: ApiUser }) {
   const [loading, setLoading] = useState(false);
   const { push } = useToast();
 
+  const match = typeof user.matchScore === "number" ? matchLabel(user.matchScore) : null;
+  const visibleSkills = user.skills.slice(0, 4);
+  const extraSkills = user.skills.length - visibleSkills.length;
+
   async function connect() {
     setLoading(true);
     try {
-      const res = await fetch("/api/connections", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ receiverId: user.id }),
-      });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error);
+      await api("/api/connections", { method: "POST", body: { receiverId: user.id } });
       setStatus("pending_sent");
-      push(`Request sent to ${user.name}`, "success");
-    } catch (e: any) {
-      push(typeof e.message === "string" ? e.message : "Could not send request", "error");
+      push(`Request sent to ${user.name}.`, "success");
+    } catch (e) {
+      push(e instanceof Error ? e.message : "Could not send the request.", "error");
     } finally {
       setLoading(false);
     }
   }
 
-  const highMatch = (user.matchScore ?? 0) >= 30;
-
   return (
-    <motion.div whileHover={{ y: -5 }} transition={{ type: "spring", stiffness: 300, damping: 20 }}>
-      <Card className="flex h-full flex-col gap-3">
-        <div className="flex items-start justify-between">
-          <Link href={`/profile/${user.id}`} className="flex items-center gap-3">
-            <Avatar name={user.name} src={user.avatarUrl} online={user.isOnline} />
-            <div>
-              <p className="font-medium text-gray-100">{user.name}</p>
-              <p className="text-xs text-gray-500">@{user.username}</p>
-            </div>
+    <div className="lift flex h-full flex-col gap-4 rounded-xl border border-line bg-surface p-5 hover:border-line-strong">
+      <div className="flex items-start justify-between gap-3">
+        <Link href={`/profile/${user.id}`} className="flex min-w-0 items-center gap-3">
+          <Avatar name={user.name} src={user.avatarUrl} online={user.isOnline} />
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium text-ink">{user.name}</p>
+            <p className="truncate text-xs text-ink-faint">@{user.username}</p>
+          </div>
+        </Link>
+        {typeof user.matchScore === "number" && user.matchScore > 0 && <FitRing value={user.matchScore} size={40} label={match?.label ?? "Match"} />}
+      </div>
+
+      {user.bio ? (
+        <p className="line-clamp-2 text-[13px] leading-relaxed text-ink-muted">{user.bio}</p>
+      ) : (
+        <p className="text-[13px] text-ink-faint">No bio yet.</p>
+      )}
+
+      {user.roles.length > 0 && (
+        <p className="text-xs text-ink-faint">
+          {user.roles.map(roleLabel).join(" · ")}
+          {user.availability?.length ? ` · ${user.availability.map(availabilityLabel).slice(0, 1).join("")}` : ""}
+        </p>
+      )}
+      <Reasons items={user.matchReasons ?? []} max={2} />
+
+      <div className="flex flex-wrap gap-1.5">
+        {visibleSkills.map((s) => (
+          <Badge key={s.id}>{s.skill.name}</Badge>
+        ))}
+        {extraSkills > 0 && <Badge>+{extraSkills}</Badge>}
+      </div>
+
+      <div className="mt-auto pt-1">
+        {status === "connected" ? (
+          <Button variant="secondary" size="sm" disabled className="w-full">
+            <Check size={14} /> Connected
+          </Button>
+        ) : status === "pending_received" ? (
+          <Link href="/network" className="block">
+            <Button variant="secondary" size="sm" className="w-full">Respond in Network</Button>
           </Link>
-          {typeof user.matchScore === "number" && (
-            <Badge glow={highMatch} className="border-accent/30 bg-accent/10 text-accent">
-              <Sparkles size={11} className="mr-1" /> {user.matchScore}
-            </Badge>
-          )}
-        </div>
-
-        {user.bio && <p className="line-clamp-2 text-sm text-gray-400">{user.bio}</p>}
-
-        <div className="flex flex-wrap gap-1.5">
-          {user.skills.slice(0, 4).map((s) => (
-            <Badge key={s.id}>{s.skill.name}</Badge>
-          ))}
-        </div>
-
-        <div className="mt-auto pt-2">
-          {status === "connected" ? (
-            <Button variant="secondary" disabled className="w-full">
-              <Check size={14} /> Connected
-            </Button>
-          ) : status === "pending_sent" ? (
-            <Button variant="secondary" disabled className="w-full">
-              <Clock size={14} /> Pending
-            </Button>
-          ) : (
-            <Button className="w-full" loading={loading} onClick={connect}>
-              <UserPlus size={14} /> Connect
-            </Button>
-          )}
-        </div>
-      </Card>
-    </motion.div>
+        ) : status === "pending_sent" ? (
+          <Button variant="secondary" size="sm" disabled className="w-full">
+            <Clock size={14} /> Request sent
+          </Button>
+        ) : (
+          <Button size="sm" className="w-full" loading={loading} onClick={connect}>
+            <UserPlus size={14} /> Connect
+          </Button>
+        )}
+      </div>
+    </div>
   );
 }

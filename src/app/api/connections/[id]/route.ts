@@ -1,63 +1,54 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { createNotification } from "@/lib/notifications";
+import { fail, readJson, requireUser } from "@/lib/api-helpers";
 
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
-  const session = await getServerSession(authOptions);
-  const meId = (session?.user as any)?.id;
-  if (!meId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const me = await requireUser();
+  if (me instanceof NextResponse) return me;
 
-  const { action } = await req.json();
-  if (!["accept", "decline"].includes(action)) {
-    return NextResponse.json({ error: "Invalid action" }, { status: 400 });
-  }
+  const { action } = await readJson(req);
+  if (!["accept", "decline"].includes(action)) return fail("Invalid action");
 
   const request = await prisma.connectionRequest.findUnique({ where: { id: params.id } });
-  if (!request || request.receiverId !== meId) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
-  }
-  if (request.status !== "PENDING") {
-    return NextResponse.json({ error: "Request already handled" }, { status: 409 });
-  }
+  if (!request || request.receiverId !== me) return fail("Request not found", 404);
+  if (request.status !== "PENDING") return fail("Request already handled", 409);
 
   if (action === "decline") {
-    await prisma.connectionRequest.update({
-      where: { id: params.id },
-      data: { status: "DECLINED", respondedAt: new Date() },
-    });
+    await prisma.connectionRequest.update({ where: { id: params.id }, data: { status: "DECLINED", respondedAt: new Date() } });
     return NextResponse.json({ status: "DECLINED" });
   }
 
-  const [updated, receiver] = await prisma.$transaction([
-    prisma.connectionRequest.update({
-      where: { id: params.id },
-      data: { status: "ACCEPTED", respondedAt: new Date() },
-    }),
-    prisma.user.findUnique({ where: { id: meId }, select: { name: true } }),
-    prisma.connection.create({ data: { userAId: request.senderId, userBId: request.receiverId } }),
+  const [a, b] = [request.senderId, request.receiverId].sort();
+  await prisma.$transaction([
+    prisma.connectionRequest.update({ where: { id: params.id }, data: { status: "ACCEPTED", respondedAt: new Date() } }),
+    prisma.connection.upsert({ where: { userAId_userBId: { userAId: a, userBId: b } }, create: { userAId: a, userBId: b }, update: {} }),
   ]);
-
-  await createNotification({
-    userId: request.senderId,
-    type: "CONNECTION_ACCEPTED",
-    title: "Connection accepted",
-    body: `${receiver?.name} accepted your connection request`,
-    link: `/profile/${meId}`,
-  });
-
+  const receiver = await prisma.user.findUnique({ where: { id: me }, select: { name: true } });
+  await createNotification({ userId: request.senderId, type: "CONNECTION_ACCEPTED", title: "Connection accepted", body: `${receiver?.name} accepted your connection request`, link: `/profile/${me}` });
   return NextResponse.json({ status: "ACCEPTED" });
 }
 
+/**
+ * DELETE on a pending request I sent → cancel it.
+ * DELETE with ?user=<id> semantic is exposed via /api/connections/<userId> → remove an existing connection.
+ */
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
-  const session = await getServerSession(authOptions);
-  const meId = (session?.user as any)?.id;
-  if (!meId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const me = await requireUser();
+  if (me instanceof NextResponse) return me;
 
   const request = await prisma.connectionRequest.findUnique({ where: { id: params.id } });
-  if (!request || request.senderId !== meId) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (request) {
+    if (request.senderId !== me) return fail("Request not found", 404);
+    if (request.status !== "PENDING") return fail("Request already handled", 409);
+    await prisma.connectionRequest.update({ where: { id: params.id }, data: { status: "CANCELED", respondedAt: new Date() } });
+    return NextResponse.json({ status: "CANCELED" });
+  }
 
-  await prisma.connectionRequest.update({ where: { id: params.id }, data: { status: "CANCELED" } });
-  return NextResponse.json({ status: "CANCELED" });
+  // Otherwise treat the id as another user's id and remove the connection.
+  const [a, b] = [me, params.id].sort();
+  const existing = await prisma.connection.findUnique({ where: { userAId_userBId: { userAId: a, userBId: b } } });
+  if (!existing) return fail("Not found", 404);
+  await prisma.connection.delete({ where: { id: existing.id } });
+  return NextResponse.json({ status: "REMOVED" });
 }

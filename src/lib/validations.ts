@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ROLE_VALUES, GOAL_VALUES, AVAILABILITY_VALUES } from "./constants";
 
 export const registerSchema = z.object({
   name: z.string().min(2).max(60),
@@ -17,9 +18,15 @@ export const profileUpdateSchema = z.object({
   college: z.string().max(120).optional(),
   gradYear: z.number().int().min(2020).max(2035).optional(),
   timezone: z.string().max(60).optional(),
-  avatarUrl: z.string().url().optional().or(z.literal("")),
-  goals: z.array(z.string()).max(10).optional(),
-  roles: z.array(z.string()).max(10).optional(),
+  avatarUrl: z
+    .string()
+    .url()
+    .refine((u) => /^https?:\/\//i.test(u), "Avatar must be an http(s) link")
+    .optional()
+    .or(z.literal("")),
+  goals: z.array(z.enum(GOAL_VALUES as [string, ...string[]])).max(10).optional(),
+  roles: z.array(z.enum(ROLE_VALUES as [string, ...string[]])).max(10).optional(),
+  availability: z.array(z.enum(AVAILABILITY_VALUES as [string, ...string[]])).max(4).optional(),
   skills: z
     .array(z.object({ name: z.string().min(1).max(40), level: z.string().min(1).max(20) }))
     .max(25)
@@ -36,7 +43,8 @@ export const teamSchema = z.object({
   description: z.string().min(5).max(1000),
   eventId: z.string().optional().nullable(),
   maxMembers: z.number().int().min(2).max(12).default(5),
-  lookingForRoles: z.array(z.string()).max(10).default([]),
+  lookingForRoles: z.array(z.enum(ROLE_VALUES as [string, ...string[]])).max(8).default([]),
+  lookingForSkills: z.array(z.string().min(1).max(40)).max(10).default([]),
   isOpen: z.boolean().default(true),
 });
 
@@ -50,6 +58,27 @@ export const eventSchema = z.object({
   isOnline: z.boolean().default(true),
   maxTeamSize: z.number().int().min(1).max(12).default(4),
   tags: z.array(z.string()).max(10).default([]),
+});
+
+export const eventUpdateSchema = eventSchema.partial();
+
+export const teamRequestSchema = z.object({
+  userId: z.string().min(1).optional(), // set by a leader to invite someone
+  message: z.string().max(400).optional(),
+});
+
+export const teamRequestDecisionSchema = z.object({
+  action: z.enum(["accept", "decline", "cancel"]),
+});
+
+export const eventJoinSchema = z.object({
+  lookingForTeam: z.boolean().optional(),
+  note: z.string().max(200).optional().nullable(),
+});
+
+export const passwordChangeSchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: z.string().min(8).max(72),
 });
 
 export const messageSchema = z.object({

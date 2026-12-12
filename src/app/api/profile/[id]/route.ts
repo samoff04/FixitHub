@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { profileUpdateSchema } from "@/lib/validations";
+import { publicUserSelect } from "@/lib/public-user";
 
 async function resolveId(id: string, sessionUserId?: string) {
   if (id === "me") {
@@ -14,21 +15,33 @@ async function resolveId(id: string, sessionUserId?: string) {
 
 export async function GET(req: Request, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
+  if (!session) return NextResponse.json({ error: "Please sign in to continue" }, { status: 401 });
   const targetId = await resolveId(params.id, (session?.user as any)?.id);
   if (!targetId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  const isSelf = (session?.user as any)?.id === targetId;
   const user = await prisma.user.findUnique({
     where: { id: targetId },
-    include: {
-      skills: { include: { skill: true } },
-      settings: true,
+    select: {
+      ...publicUserSelect,
+      timezone: true,
+      lastSeenAt: true,
+      createdAt: true,
+      settings: { select: { profileVisibility: true, showAvailability: true } },
+      // Email is only ever returned to the owner.
+      ...(isSelf ? { email: true } : {}),
     },
   });
   if (!user) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const isSelf = (session?.user as any)?.id === user.id;
-  if (!isSelf && user.settings?.profileVisibility === "private") {
-    return NextResponse.json({ error: "This profile is private" }, { status: 403 });
+  const vis = user.settings?.profileVisibility ?? "public";
+  let connected = false;
+  if (!isSelf && session) {
+    const [a, b] = [(session.user as any).id as string, user.id].sort();
+    connected = !!(await prisma.connection.findUnique({ where: { userAId_userBId: { userAId: a, userBId: b } } }));
+  }
+  if (!isSelf && (vis === "private" || (vis === "connections" && !connected))) {
+    return NextResponse.json({ error: vis === "private" ? "This profile is private" : "Only connections can view this profile" }, { status: 403 });
   }
 
   let connectionStatus: "none" | "pending_sent" | "pending_received" | "connected" = "none";
@@ -50,8 +63,10 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
     }
   }
 
-  const { passwordHash, ...safe } = user;
-  return NextResponse.json({ user: { ...safe, connectionStatus, isSelf } });
+  const hideAvail = !isSelf && user.settings?.showAvailability === false;
+  return NextResponse.json({
+    user: { ...user, ...(hideAvail ? { availability: [], timezone: null } : {}), settings: isSelf ? user.settings : undefined, connectionStatus, isSelf },
+  });
 }
 
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
@@ -62,7 +77,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const body = await req.json();
+  const body = await req.json().catch(() => ({}));
   const parsed = profileUpdateSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.flatten().fieldErrors }, { status: 400 });
@@ -70,23 +85,26 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   const { skills, ...rest } = parsed.data;
 
   const updated = await prisma.$transaction(async (tx) => {
-    const user = await tx.user.update({ where: { id: meId }, data: rest });
+    const user = await tx.user.update({ where: { id: meId }, data: { ...rest, ...(rest.avatarUrl === "" ? { avatarUrl: null } : {}) } });
 
     if (skills) {
       await tx.userSkill.deleteMany({ where: { userId: meId } });
+      const seen = new Set<string>();
       for (const s of skills) {
+        const name = s.name.trim();
+        if (!name || seen.has(name.toLowerCase())) continue;
+        seen.add(name.toLowerCase());
         const skill = await tx.skill.upsert({
-          where: { name: s.name },
+          where: { name },
           update: {},
-          create: { name: s.name },
+          create: { name },
         });
         await tx.userSkill.create({ data: { userId: meId, skillId: skill.id, level: s.level } });
       }
     }
 
-    return tx.user.findUnique({ where: { id: meId }, include: { skills: { include: { skill: true } } } });
+    return tx.user.findUnique({ where: { id: meId }, select: publicUserSelect });
   });
 
-  const { passwordHash, ...safe } = updated!;
-  return NextResponse.json({ user: safe });
+  return NextResponse.json({ user: updated });
 }

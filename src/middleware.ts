@@ -4,6 +4,7 @@ export const config = {
   matcher: [
     "/dashboard/:path*",
     "/discover/:path*",
+    "/network/:path*",
     "/teams/:path*",
     "/events/:path*",
     "/messages/:path*",

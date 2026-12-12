@@ -1,76 +1,179 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { MessageSquare } from "lucide-react";
-import { useConversations } from "@/hooks/client-hooks";
-import { ChatWindow } from "@/components/chat-window";
-import { Avatar, EmptyState, SkeletonBlock } from "@/components/ui";
+import Link from "next/link";
+import useSWR from "swr";
+import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { timeAgo, cn } from "@/lib/utils";
+import { ArrowLeft, MessageSquare } from "lucide-react";
+import { ChatWindow } from "@/components/chat-window";
+import { Avatar, EmptyState, Skeleton } from "@/components/ui";
+import { useConversations } from "@/hooks/client-hooks";
+import { buttonStyles } from "@/lib/button-styles";
+import { cn, timeAgo } from "@/lib/utils";
+
+function useConversationInfo(c: any, meId?: string) {
+  const isGroup = !!c?.isGroup;
+  const teamId: string | null = c?.team?.id ?? null;
+  const other = !isGroup ? c?.participants?.find((p: any) => p.user.id !== meId)?.user ?? null : null;
+  const title: string = isGroup ? c?.team?.name ?? "Group chat" : other?.name ?? "Unknown user";
+  return { isGroup, teamId, other, title };
+}
+
+function ConversationRow({
+  conversation,
+  meId,
+  active,
+  onSelect,
+}: {
+  conversation: any;
+  meId?: string;
+  active: boolean;
+  onSelect: () => void;
+}) {
+  const info = useConversationInfo(conversation, meId);
+  const last = conversation.lastMessage;
+  const unread = !active && conversation.unreadCount > 0;
+
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className={cn(
+        "flex w-full items-center gap-3 border-b border-line px-4 py-3 text-left transition-colors hover:bg-raised",
+        active && "bg-raised"
+      )}
+    >
+      <Avatar name={info.title} src={info.other?.avatarUrl} online={info.other ? info.other.isOnline : undefined} size={38} />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <p className={cn("truncate text-sm text-ink", unread ? "font-semibold" : "font-medium")}>{info.title}</p>
+          {last && <span className="shrink-0 text-[11px] text-ink-faint">{timeAgo(last.createdAt)}</span>}
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <p className="truncate text-[13px] text-ink-muted">
+            {last ? `${last.senderId === meId ? "You: " : ""}${last.content}` : "No messages yet"}
+          </p>
+          {unread && (
+            <span className="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-semibold text-white">
+              {conversation.unreadCount > 9 ? "9+" : conversation.unreadCount}
+            </span>
+          )}
+        </div>
+      </div>
+    </button>
+  );
+}
+
+function ChatHeader({ conversation, meId, onBack }: { conversation: any; meId?: string; onBack: () => void }) {
+  const info = useConversationInfo(conversation, meId);
+  return (
+    <div className="flex items-center gap-3 border-b border-line px-4 py-3">
+      <button
+        type="button"
+        onClick={onBack}
+        aria-label="Back to conversations"
+        className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-raised md:hidden"
+      >
+        <ArrowLeft size={18} />
+      </button>
+      <Avatar name={info.title} src={info.other?.avatarUrl} online={info.other ? info.other.isOnline : undefined} size={34} />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium text-ink">{info.title}</p>
+        <p className="text-xs text-ink-faint">
+          {info.isGroup
+            ? `${conversation.participants.length} members`
+            : info.other?.isOnline
+              ? "Online"
+              : "Offline"}
+        </p>
+      </div>
+      {info.teamId && (
+        <Link href={`/teams/${info.teamId}`} className={buttonStyles({ variant: "ghost", size: "sm" })}>
+          View team
+        </Link>
+      )}
+    </div>
+  );
+}
 
 export default function MessagesPage() {
   const searchParams = useSearchParams();
-  const { conversations, isLoading } = useConversations();
   const { data: session } = useSession();
-  const meId = (session?.user as any)?.id;
-  const [active, setActive] = useState<string | null>(searchParams.get("c"));
+  const meId = (session?.user as any)?.id as string | undefined;
+  const { conversations, isLoading, mutate } = useConversations();
+  const [activeId, setActiveId] = useState<string | null>(searchParams.get("c"));
 
-  const activeConversation = conversations.find((c: any) => c.id === active);
+  const active = conversations.find((c: any) => c.id === activeId) ?? null;
 
   return (
-    <div className="glass grid h-[calc(100vh-9rem)] grid-cols-1 overflow-hidden rounded-2xl md:grid-cols-[320px_1fr]">
-      <div className="border-b border-white/5 md:border-b-0 md:border-r overflow-y-auto">
-        <div className="border-b border-white/5 p-4">
-          <p className="font-display font-medium text-gray-200">Messages</p>
-        </div>
-        {isLoading ? (
-          <div className="space-y-2 p-3">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <SkeletonBlock key={i} className="h-16" />
-            ))}
+    <main className="mx-auto w-full max-w-6xl animate-fade-in px-4 pb-20 pt-4 md:pb-6">
+      <div className="grid h-[calc(100dvh-9.5rem)] overflow-hidden rounded-xl border border-line bg-surface md:h-[calc(100dvh-6rem)] md:grid-cols-[320px_1fr]">
+        <section
+          aria-label="Conversations"
+          className={cn("min-h-0 flex-col border-line md:flex md:border-r", activeId ? "hidden" : "flex")}
+        >
+          <div className="border-b border-line px-4 py-3.5">
+            <h1 className="text-sm font-medium text-ink">Messages</h1>
           </div>
-        ) : conversations.length === 0 ? (
-          <div className="p-4">
-            <EmptyState icon={MessageSquare} title="No conversations" description="Connect with someone to start chatting." />
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {isLoading && conversations.length === 0 ? (
+              <div className="space-y-2 p-3">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Skeleton key={i} className="h-14" />
+                ))}
+              </div>
+            ) : conversations.length === 0 ? (
+              <div className="p-4">
+                <EmptyState
+                  icon={MessageSquare}
+                  title="No conversations"
+                  description="Connect with someone from Discover, then message them here."
+                />
+              </div>
+            ) : (
+              conversations.map((c: any) => (
+                <ConversationRow
+                  key={c.id}
+                  conversation={c}
+                  meId={meId}
+                  active={c.id === activeId}
+                  onSelect={() => setActiveId(c.id)}
+                />
+              ))
+            )}
           </div>
-        ) : (
-          conversations.map((c: any) => {
-            const other = c.isGroup ? null : c.participants.find((p: any) => p.user.id !== meId)?.user;
-            const name = c.isGroup ? c.name?.replace("team:", "Team ") ?? "Group" : other?.name ?? "Unknown";
-            return (
-              <button
-                key={c.id}
-                onClick={() => setActive(c.id)}
-                className={cn(
-                  "flex w-full items-center gap-3 border-b border-white/5 p-3 text-left transition-colors hover:bg-white/5",
-                  active === c.id && "bg-white/8"
-                )}
-              >
-                <Avatar name={name} src={other?.avatarUrl} online={other?.isOnline} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between">
-                    <p className="truncate text-sm text-gray-200">{name}</p>
-                    {c.lastMessage && <span className="shrink-0 text-[10px] text-gray-500">{timeAgo(c.lastMessage.createdAt)}</span>}
-                  </div>
-                  <p className="truncate text-xs text-gray-500">{c.lastMessage?.content ?? "No messages yet"}</p>
-                </div>
-                {c.unreadCount > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-accent" />}
-              </button>
-            );
-          })
-        )}
-      </div>
+        </section>
 
-      <div className="hidden md:block">
-        {activeConversation ? (
-          <ChatWindow conversationId={activeConversation.id} />
-        ) : (
-          <div className="flex h-full items-center justify-center">
-            <EmptyState icon={MessageSquare} title="Select a conversation" description="Choose a chat from the list to start messaging." />
-          </div>
-        )}
+        <section aria-label="Chat" className={cn("min-h-0 flex-col md:flex", activeId ? "flex" : "hidden")}>
+          {active ? (
+            <>
+              <ChatHeader conversation={active} meId={meId} onBack={() => setActiveId(null)} />
+              <div className="min-h-0 flex-1">
+                <ChatWindow
+                  key={active.id}
+                  conversationId={active.id}
+                  isGroup={!!active.isGroup}
+                  onRead={() => mutate()}
+                />
+              </div>
+            </>
+          ) : activeId && isLoading ? (
+            <div className="p-6">
+              <Skeleton className="h-10 w-1/3" />
+            </div>
+          ) : (
+            <div className="flex h-full items-center justify-center p-6">
+              <EmptyState
+                icon={MessageSquare}
+                title="Select a conversation"
+                description="Choose a chat from the list to start messaging."
+                className="border-0"
+              />
+            </div>
+          )}
+        </section>
       </div>
-    </div>
+    </main>
   );
 }

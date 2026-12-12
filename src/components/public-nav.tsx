@@ -1,38 +1,30 @@
-"use client";
-
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
-import { cn } from "@/lib/utils";
+import { buttonStyles } from "@/lib/button-styles";
 
 export function PublicNav() {
-  const pathname = usePathname();
-
   return (
-    <header className="sticky top-0 z-50 border-b border-white/5 bg-base/70 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
-        <Link href="/" className="flex items-center gap-2.5 font-display text-lg font-semibold">
-          <span className="relative flex h-8 w-8 items-center justify-center">
-            <Image src="/logo.png" alt="FixitHub" width={32} height={32} className="rounded-lg" priority />
-            <span className="absolute inset-0 -z-10 rounded-lg bg-primary/40 blur-md animate-pulseGlow" />
-          </span>
-          <span className="gradient-text">FixitHub</span>
+    <header className="sticky top-0 z-40 border-b border-line bg-base/90 backdrop-blur">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
+        <Link href="/" className="flex items-center gap-2.5" aria-label="FixitHub home">
+          <Image src="/logo.png" alt="" width={28} height={28} className="rounded-md" priority />
+          <span className="text-[15px] font-semibold tracking-tight text-ink">FixitHub</span>
         </Link>
 
+        <nav aria-label="Site" className="hidden items-center gap-6 text-sm text-ink-muted md:flex">
+          <a href="#features" className="transition-colors hover:text-ink">
+            Features
+          </a>
+          <a href="#how" className="transition-colors hover:text-ink">
+            How it works
+          </a>
+        </nav>
+
         <div className="flex items-center gap-2">
-          <Link
-            href="/login"
-            className={cn(
-              "rounded-lg px-4 py-2 text-sm font-medium text-gray-300 transition-colors hover:text-white",
-              pathname === "/login" && "text-white"
-            )}
-          >
+          <Link href="/login" className={buttonStyles({ variant: "ghost", size: "sm" })}>
             Sign in
           </Link>
-          <Link
-            href="/register"
-            className="glow-ring rounded-lg bg-gradient-to-r from-primary to-accent px-4 py-2 text-sm font-medium text-white shadow-glow transition-all hover:shadow-glow-lg"
-          >
+          <Link href="/register" className={buttonStyles({ variant: "primary", size: "sm" })}>
             Get started
           </Link>
         </div>

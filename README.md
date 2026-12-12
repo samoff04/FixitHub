@@ -1,80 +1,46 @@
 # FixitHub
 
-Full-stack platform to find teammates for hackathons, projects, and events based on skills, roles, goals, and availability.
+A platform for college students to find teammates for hackathons and projects, matched by skills, roles, goals and availability.
 
-**Stack:** Next.js 14 · TypeScript · Prisma · PostgreSQL · NextAuth · Socket.io · Zod · Tailwind CSS · Framer Motion · SWR
+**Stack:** Next.js 14, TypeScript, Prisma, PostgreSQL, NextAuth, Socket.io, Zod, Tailwind CSS, SWR
 
 ## Overview
 
 ![alt text](docs/image.png)
 ![alt text](docs/image-1.png)
 ![alt text](docs/image-2.png)
-![alt text](docs/image-3.png)
-![alt text](docs/image-4.png)
 
-## Features
+## What it does
 
-* Authentication & user profiles
-* Skills, roles & availability
-* Search, filters & match scoring
-* Connection requests
-* Teams & team chat
-* Realtime 1:1 & group messaging
-* Notifications
-* Reporting & moderation
+- Profiles with skills, roles, goals and availability
+- Event team builder: join a hackathon, mark yourself as looking for a team, and see ranked teams and people with a fit score and the reasons behind it
+- Teams where the leader approves requests; invites work both ways, and capacity is checked in a database transaction
+- Discover people with filters and match scores
+- Connections, realtime direct and team chat, notifications
+- Reports and admin review
 
-## Run
+## Run locally
 
 ```bash
-git clone https://www.github.com/samoff04/FixItHub.git
-cd FixItHub
+git clone https://github.com/samoff04/FixitHub.git
+cd FixitHub
 npm install
 cp .env.example .env
+npx prisma migrate deploy
+npm run dev
 ```
 
-## Project Structure
 ```
-FixItHub/
-├── server.ts
-├── package.json
-├── tsconfig.json
-├── next.config.js
-├── tailwind.config.ts
-├── .env.example
-├── .gitignore
-├── README.md
-├── docs/
+FixitHub/
+├── prisma/        
 ├── public/
-├── prisma/
+├── server.ts      
 └── src/
-    ├── middleware.ts
-    ├── lib/
-    ├── types/
-    ├── hooks/
+    ├── app/       
     ├── components/
-    └── app/
-        ├── login/
-        ├── register/
-        ├── dashboard/
-        ├── discover/
-        ├── profile/
-        ├── teams/
-        ├── events/
-        ├── messages/
-        ├── notifications/
-        ├── settings/
-        ├── admin/
-        └── api/
-            ├── auth/
-            ├── profile/
-            ├── discover/
-            ├── connections/
-            ├── teams/
-            ├── events/
-            ├── conversations/
-            ├── notifications/
-            ├── settings/
-            └── reports/
+    ├── hooks/
+    ├── lib/       
+    └── types/
 ```
 
 ## Author

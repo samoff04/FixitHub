@@ -3,23 +3,20 @@
 import useSWR from "swr";
 import { useEffect } from "react";
 import { useSocket } from "@/components/providers";
+import { fetcher } from "@/lib/fetcher";
+import { keys } from "@/lib/keys";
 
-export const fetcher = (url: string) =>
-  fetch(url).then(async (res) => {
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      throw new Error(body.error ? JSON.stringify(body.error) : "Request failed");
-    }
-    return res.json();
-  });
+export { fetcher };
 
 export function useNotifications() {
-  const { data, error, isLoading, mutate } = useSWR("/api/notifications", fetcher, { refreshInterval: 60000 });
+  const { data, error, isLoading, mutate } = useSWR(keys.notifications, { refreshInterval: 60000 });
   const { socket } = useSocket();
 
   useEffect(() => {
     if (!socket) return;
-    const onNew = () => mutate();
+    const onNew = () => {
+      mutate();
+    };
     socket.on("notification:new", onNew);
     return () => {
       socket.off("notification:new", onNew);
@@ -27,8 +24,8 @@ export function useNotifications() {
   }, [socket, mutate]);
 
   return {
-    notifications: data?.notifications ?? [],
-    unreadCount: data?.unreadCount ?? 0,
+    notifications: (data?.notifications ?? []) as any[],
+    unreadCount: (data?.unreadCount ?? 0) as number,
     isLoading,
     error,
     mutate,
@@ -36,23 +33,26 @@ export function useNotifications() {
 }
 
 export function useConversations() {
-  const { data, error, isLoading, mutate } = useSWR("/api/conversations", fetcher);
+  const { data, error, isLoading, mutate } = useSWR(keys.conversations);
   const { socket } = useSocket();
 
   useEffect(() => {
     if (!socket) return;
-    const onUpdate = () => mutate();
+    const onUpdate = () => {
+      mutate();
+    };
     socket.on("conversation:updated", onUpdate);
     return () => {
       socket.off("conversation:updated", onUpdate);
     };
   }, [socket, mutate]);
 
-  return { conversations: data?.conversations ?? [], isLoading, error, mutate };
+  return { conversations: (data?.conversations ?? []) as any[], isLoading, error, mutate };
 }
 
 export function usePresence(onUpdate: (userId: string, isOnline: boolean) => void) {
   const { socket } = useSocket();
+
   useEffect(() => {
     if (!socket) return;
     const handler = ({ userId, isOnline }: { userId: string; isOnline: boolean }) => onUpdate(userId, isOnline);

@@ -1,135 +1,210 @@
 "use client";
 
-import useSWR from "swr";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import useSWR from "swr";
 import { useSession } from "next-auth/react";
-import { fetcher } from "@/hooks/client-hooks";
-import { Card, SkeletonBlock, Button, Avatar, Badge } from "@/components/ui";
+import { ArrowRight, CalendarDays, Check, Compass, Plus, UserPlus, Users } from "lucide-react";
+import { Page } from "@/components/page-shell";
+import { Card, EmptyState, PageHeader, Skeleton } from "@/components/ui";
+import { ConnectionRequests } from "@/components/connection-requests";
+import { TeamRequestsPanel } from "@/components/team-requests-panel";
 import { UserCard } from "@/components/user-card";
 import { EventCard } from "@/components/event-card";
-import { UserPlus, CalendarDays, Compass, Users, ArrowRight, TrendingUp } from "lucide-react";
+import { buttonStyles } from "@/lib/button-styles";
+import { keys } from "@/lib/keys";
+import { cn } from "@/lib/utils";
 
-function greeting() {
-  const h = new Date().getHours();
-  if (h < 12) return "Good morning";
-  if (h < 18) return "Good afternoon";
+function getGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
   return "Good evening";
 }
 
 export default function DashboardPage() {
   const { data: session } = useSession();
-  const { data: discover, isLoading: loadingDiscover } = useSWR("/api/discover?page=1", fetcher);
-  const { data: connections } = useSWR("/api/connections", fetcher);
-  const { data: events, isLoading: loadingEvents } = useSWR("/api/events?upcoming=true", fetcher);
+  const [greeting, setGreeting] = useState("Welcome back");
+
+  useEffect(() => {
+    setGreeting(getGreeting());
+  }, []);
+
+  const { data: discover, isLoading: loadingDiscover } = useSWR(keys.discover("", [], [], 1));
+  const { data: connections } = useSWR(keys.connections);
+  const { data: events, isLoading: loadingEvents } = useSWR(keys.events("", "", true));
+  const { data: profile } = useSWR(keys.profile("me"));
+
+  const firstName = session?.user?.name?.split(" ")[0] ?? "there";
 
   const stats = [
-    { label: "Connections", value: connections?.connections?.length, icon: Users, tint: "text-primary-light", bg: "bg-primary/10" },
-    { label: "Pending requests", value: connections?.incoming?.length, icon: UserPlus, tint: "text-accent", bg: "bg-accent/10" },
-    { label: "Upcoming events", value: events?.events?.length, icon: CalendarDays, tint: "text-signal", bg: "bg-signal/10" },
+    { label: "Connections", value: connections?.connections?.length, icon: Users },
+    { label: "Pending requests", value: connections?.incoming?.length, icon: UserPlus },
+    { label: "Upcoming events", value: events?.events?.length, icon: CalendarDays },
   ];
 
-  return (
-    <div className="space-y-10">
-      {/* Header */}
-      <div className="glass spotlight-card relative overflow-hidden rounded-3xl p-8">
-        <div className="pointer-events-none absolute -top-20 right-0 h-64 w-64 rounded-full bg-primary/20 blur-[100px]" />
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-widest text-accent">{greeting()}</p>
-            <h1 className="font-display mt-1 text-3xl font-semibold text-white">
-              {session?.user?.name?.split(" ")[0] ?? "there"}, let&apos;s find your next team.
-            </h1>
-            <p className="mt-2 max-w-lg text-sm text-gray-400">
-              Here&apos;s what&apos;s moving around your network right now.
-            </p>
-          </div>
-          <Link href="/discover">
-            <Button className="shrink-0">
-              <Compass size={15} /> Discover teammates
-            </Button>
-          </Link>
-        </div>
-      </div>
+  const me = profile?.user;
+  const checklist = me
+    ? [
+        { label: "Write a short bio", done: !!me.bio?.trim() },
+        { label: "Add your college", done: !!me.college?.trim() },
+        { label: "List at least 3 skills", done: (me.skills?.length ?? 0) >= 3 },
+        { label: "Pick your roles", done: (me.roles?.length ?? 0) > 0 },
+        { label: "Set your goals", done: (me.goals?.length ?? 0) > 0 },
+      ]
+    : [];
+  const completed = checklist.filter((item) => item.done).length;
+  const showChecklist = checklist.length > 0 && completed < checklist.length;
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {stats.map((s) => (
-          <Card key={s.label} className="flex items-center gap-4">
-            <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${s.bg} ${s.tint}`}>
-              <s.icon size={20} />
+  return (
+    <Page>
+      <PageHeader
+        title={`${greeting}, ${firstName}`}
+        description="Here's what's happening across your network."
+        actions={
+          <Link href="/discover" className={buttonStyles()}>
+            <Compass size={15} /> Find teammates
+          </Link>
+        }
+      />
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        {stats.map((stat) => (
+          <Card key={stat.label} className="flex items-center gap-4 p-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-line bg-raised text-brand-text">
+              <stat.icon size={18} />
             </span>
             <div>
-              <p className="text-xs text-gray-500">{s.label}</p>
-              <p className="font-display text-2xl font-semibold text-white">
-                {s.value ?? <span className="inline-block h-6 w-8 skeleton rounded" />}
-              </p>
+              <p className="text-xs text-ink-faint">{stat.label}</p>
+              {stat.value === undefined ? (
+                <Skeleton className="mt-1 h-6 w-8" />
+              ) : (
+                <p className="text-2xl font-semibold tabular-nums text-ink">{stat.value}</p>
+              )}
             </div>
           </Card>
         ))}
       </div>
 
-      {/* Pending requests strip */}
-      {connections?.incoming?.length > 0 && (
-        <section>
-          <div className="mb-3 flex items-center gap-2">
-            <UserPlus size={16} className="text-accent" />
-            <h2 className="font-display text-base font-medium text-gray-200">Waiting on you</h2>
-            <Badge glow className="ml-1">{connections.incoming.length} new</Badge>
-          </div>
-          <div className="flex gap-3 overflow-x-auto pb-2">
-            {connections.incoming.map((r: any) => (
-              <Card key={r.id} className="flex min-w-[220px] shrink-0 items-center justify-between gap-3 !p-3">
-                <div className="flex items-center gap-2.5">
-                  <Avatar name={r.sender.name} src={r.sender.avatarUrl} size={34} />
-                  <div>
-                    <p className="text-sm text-gray-200">{r.sender.name}</p>
-                    <p className="text-xs text-gray-500">wants to connect</p>
-                  </div>
-                </div>
-                <Link href="/discover">
-                  <Button variant="secondary" className="!px-3 !py-1.5 text-xs">
-                    Review
-                  </Button>
-                </Link>
-              </Card>
-            ))}
-          </div>
-        </section>
-      )}
+      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_300px]">
+        <div className="min-w-0 space-y-10">
+          <ConnectionRequests />
+      <div className="mt-4 empty:hidden"><TeamRequestsPanel /></div>
 
-      {/* Recommended */}
-      <section>
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="flex items-center gap-2 font-display text-lg text-gray-200">
-            <TrendingUp size={18} className="text-accent" /> Recommended for you
-          </h2>
-          <Link href="/discover" className="flex items-center gap-1 text-sm text-accent hover:underline">
-            See all <ArrowRight size={14} />
-          </Link>
-        </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {loadingDiscover
-            ? Array.from({ length: 3 }).map((_, i) => <SkeletonBlock key={i} className="h-52" />)
-            : discover?.users?.slice(0, 3).map((u: any) => <UserCard key={u.id} user={u} />)}
-        </div>
-      </section>
+          <section>
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-base font-medium text-ink">Recommended teammates</h2>
+              <Link href="/discover" className="flex items-center gap-1 text-sm text-brand-text hover:underline">
+                See all <ArrowRight size={14} />
+              </Link>
+            </div>
+            {loadingDiscover && !discover ? (
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <Skeleton key={i} className="h-56 rounded-xl" />
+                ))}
+              </div>
+            ) : discover?.users?.length ? (
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {discover.users.slice(0, 3).map((u: any) => (
+                  <UserCard key={u.id} user={u} />
+                ))}
+              </div>
+            ) : (
+              <EmptyState
+                icon={Users}
+                title="No suggestions yet"
+                description="Suggestions appear as more students join and complete their profiles."
+              />
+            )}
+          </section>
 
-      {/* Events */}
-      <section>
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="flex items-center gap-2 font-display text-lg text-gray-200">
-            <CalendarDays size={18} className="text-accent" /> Upcoming events
-          </h2>
-          <Link href="/events" className="flex items-center gap-1 text-sm text-accent hover:underline">
-            See all <ArrowRight size={14} />
-          </Link>
+          <section>
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-base font-medium text-ink">Upcoming events</h2>
+              <Link href="/events" className="flex items-center gap-1 text-sm text-brand-text hover:underline">
+                See all <ArrowRight size={14} />
+              </Link>
+            </div>
+            {loadingEvents && !events ? (
+              <div className="grid gap-4 md:grid-cols-2">
+                {Array.from({ length: 2 }).map((_, i) => (
+                  <Skeleton key={i} className="h-36 rounded-xl" />
+                ))}
+              </div>
+            ) : events?.events?.length ? (
+              <div className="grid gap-4 md:grid-cols-2">
+                {events.events.slice(0, 4).map((e: any) => (
+                  <EventCard key={e.id} event={e} />
+                ))}
+              </div>
+            ) : (
+              <EmptyState
+                icon={CalendarDays}
+                title="No upcoming events"
+                description="Host one and invite people to form teams around it."
+                action={
+                  <Link href="/events" className={buttonStyles({ variant: "secondary", size: "sm" })}>
+                    <Plus size={14} /> Create an event
+                  </Link>
+                }
+              />
+            )}
+          </section>
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {loadingEvents
-            ? Array.from({ length: 3 }).map((_, i) => <SkeletonBlock key={i} className="h-44" />)
-            : events?.events?.slice(0, 3).map((e: any) => <EventCard key={e.id} event={e} />)}
-        </div>
-      </section>
-    </div>
+
+        <aside className="space-y-4">
+          {showChecklist && (
+            <Card>
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-medium text-ink">Complete your profile</h2>
+                <span className="text-xs tabular-nums text-ink-faint">
+                  {completed}/{checklist.length}
+                </span>
+              </div>
+              <div className="mt-3 h-1 overflow-hidden rounded-full bg-line">
+                <div
+                  className="h-full rounded-full bg-brand transition-all"
+                  style={{ width: `${(completed / checklist.length) * 100}%` }}
+                />
+              </div>
+              <ul className="mt-4 space-y-2.5">
+                {checklist.map((item) => (
+                  <li key={item.label} className="flex items-center gap-2.5 text-[13px]">
+                    <span
+                      className={cn(
+                        "flex h-4 w-4 items-center justify-center rounded-full border",
+                        item.done ? "border-brand bg-brand text-white" : "border-line-strong"
+                      )}
+                    >
+                      {item.done && <Check size={10} />}
+                    </span>
+                    <span className={item.done ? "text-ink-faint line-through" : "text-ink-muted"}>{item.label}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link href="/profile/me" className={buttonStyles({ variant: "secondary", size: "sm", className: "mt-4 w-full" })}>
+                Edit profile
+              </Link>
+            </Card>
+          )}
+
+          <Card>
+            <h2 className="text-sm font-medium text-ink">Quick actions</h2>
+            <div className="mt-3 space-y-1.5">
+              <Link href="/teams" className="flex items-center justify-between rounded-lg px-2.5 py-2 text-sm text-ink-muted transition-colors hover:bg-raised hover:text-ink">
+                Start a team <ArrowRight size={14} />
+              </Link>
+              <Link href="/events" className="flex items-center justify-between rounded-lg px-2.5 py-2 text-sm text-ink-muted transition-colors hover:bg-raised hover:text-ink">
+                Host an event <ArrowRight size={14} />
+              </Link>
+              <Link href="/discover" className="flex items-center justify-between rounded-lg px-2.5 py-2 text-sm text-ink-muted transition-colors hover:bg-raised hover:text-ink">
+                Browse people <ArrowRight size={14} />
+              </Link>
+            </div>
+          </Card>
+        </aside>
+      </div>
+    </Page>
   );
 }

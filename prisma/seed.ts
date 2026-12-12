@@ -18,23 +18,27 @@ async function main() {
     await prisma.skill.upsert({ where: { name }, update: {}, create: { name, category } });
   }
 
-  const adminPassword = await bcrypt.hash("Admin@1234", 10);
+  // Optional admin: only created when you provide credentials via environment variables.
+  const email = process.env.SEED_ADMIN_EMAIL?.toLowerCase().trim();
+  const password = process.env.SEED_ADMIN_PASSWORD;
+  if (!email || !password) {
+    console.log("Seeded skills. Set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD to also create an admin user.");
+    return;
+  }
+  if (password.length < 8) throw new Error("SEED_ADMIN_PASSWORD must be at least 8 characters");
+
   const admin = await prisma.user.upsert({
-    where: { email: "admin@fixithub.dev" },
-    update: {},
+    where: { email },
+    update: { role: "ADMIN" },
     create: {
-      email: "admin@fixithub.dev",
-      username: "admin",
-      name: "FixitHub Admin",
-      passwordHash: adminPassword,
+      email,
+      username: process.env.SEED_ADMIN_USERNAME?.trim() || "admin",
+      name: "Admin",
+      passwordHash: await bcrypt.hash(password, 10),
       role: "ADMIN",
-      bio: "Platform administrator.",
-      goals: ["hackathon"],
-      roles: ["organizer"],
       settings: { create: {} },
     },
   });
-
   console.log("Seeded skills and admin user:", admin.email);
 }
 

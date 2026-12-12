@@ -1,58 +1,65 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
-  darkMode: "class",
   content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
   theme: {
     extend: {
       colors: {
-        base: "#05070f",
-        surface: "#0b0e1a",
-        border: "rgba(255,255,255,0.08)",
-        primary: { DEFAULT: "#6366f1", light: "#818cf8", dim: "#4338ca" },
-        accent: { DEFAULT: "#22d3ee", light: "#67e8f9", dim: "#0e7490" },
-        signal: "#a78bfa",
+        base: "#0a0b0f",
+        surface: "#10121a",
+        raised: "#171a24",
+        line: { DEFAULT: "#232736", strong: "#323849" },
+        ink: { DEFAULT: "#e8eaf0", muted: "#9aa1b2", faint: "#687085" },
+        brand: {
+          DEFAULT: "#6366f1",
+          hover: "#5558e8",
+          soft: "rgba(99,102,241,0.14)",
+          text: "#a5a8fb",
+        },
       },
+      borderColor: { DEFAULT: "#232736" },
       fontFamily: {
-        display: ["var(--font-display)", "sans-serif"],
-        sans: ["var(--font-sans)", "sans-serif"],
+        sans: ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "monospace"],
       },
       boxShadow: {
-        glow: "0 0 40px -10px rgba(99,102,241,0.55)",
-        "glow-accent": "0 0 40px -10px rgba(34,211,238,0.45)",
-        "glow-lg": "0 0 80px -15px rgba(99,102,241,0.5), 0 0 30px -10px rgba(34,211,238,0.3)",
-        "inner-glow": "inset 0 1px 0 0 rgba(255,255,255,0.06)",
+        pop: "0 16px 40px -12px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.04)",
       },
       keyframes: {
-        float: { "0%,100%": { transform: "translateY(0)" }, "50%": { transform: "translateY(-8px)" } },
-        pulseGlow: { "0%,100%": { opacity: "0.55", transform: "scale(1)" }, "50%": { opacity: "1", transform: "scale(1.06)" } },
-        auroraShift: {
-          "0%,100%": { transform: "translate(0,0) scale(1)" },
-          "33%": { transform: "translate(4%,-3%) scale(1.08)" },
-          "66%": { transform: "translate(-3%,4%) scale(0.96)" },
+        ring: { from: { strokeDashoffset: "var(--ring-circ)" }, to: { strokeDashoffset: "var(--ring-off)" } },
+        grow: { from: { transform: "scaleX(0)" }, to: { transform: "scaleX(1)" } },
+        toastbar: { from: { transform: "scaleX(1)" }, to: { transform: "scaleX(0)" } },
+        float: { "0%,100%": { transform: "translateY(0)" }, "50%": { transform: "translateY(-6px)" } },
+        slot: {
+          "0%": { opacity: "0", transform: "translateX(18px) scale(0.96)" },
+          "100%": { opacity: "1", transform: "translateX(0) scale(1)" },
         },
-        shimmer: { "0%": { backgroundPosition: "-400px 0" }, "100%": { backgroundPosition: "400px 0" } },
-        shimmerSweep: { "0%": { transform: "translateX(-120%) skewX(-20deg)" }, "100%": { transform: "translateX(220%) skewX(-20deg)" } },
-        spinSlow: { to: { transform: "rotate(360deg)" } },
-        travel: { "0%": { offsetDistance: "0%", opacity: "0" }, "8%": { opacity: "1" }, "92%": { opacity: "1" }, "100%": { offsetDistance: "100%", opacity: "0" } },
-        riseIn: { "0%": { opacity: "0", transform: "translateY(14px)" }, "100%": { opacity: "1", transform: "translateY(0)" } },
+        fadeIn: {
+          from: { opacity: "0", transform: "translateY(4px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
+        pop: {
+          from: { opacity: "0", transform: "translateY(-4px) scale(0.98)" },
+          to: { opacity: "1", transform: "translateY(0) scale(1)" },
+        },
+        slideUp: {
+          from: { opacity: "0", transform: "translateY(8px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
       },
       animation: {
-        float: "float 6s ease-in-out infinite",
-        pulseGlow: "pulseGlow 2.4s ease-in-out infinite",
-        aurora: "auroraShift 14s ease-in-out infinite",
-        shimmer: "shimmer 1.6s linear infinite",
-        sweep: "shimmerSweep 2.8s ease-in-out infinite",
-        "spin-slow": "spinSlow 6s linear infinite",
-        riseIn: "riseIn 0.5s cubic-bezier(0.16,1,0.3,1) both",
-      },
-      backgroundImage: {
-        "grid-pattern":
-          "linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px)",
-        "radial-fade": "radial-gradient(circle at center, black 0%, transparent 75%)",
+        ring: "ring 0.9s cubic-bezier(0.22,1,0.36,1) 0.1s both",
+        grow: "grow 0.7s cubic-bezier(0.22,1,0.36,1) 0.1s both",
+        toastbar: "toastbar 4s linear forwards",
+        float: "float 5s ease-in-out infinite",
+        slot: "slot 0.5s cubic-bezier(0.22,1,0.36,1) both",
+        "fade-in": "fadeIn 0.18s ease-out both",
+        pop: "pop 0.14s ease-out both",
+        "slide-up": "slideUp 0.2s ease-out both",
       },
     },
   },
   plugins: [],
 };
+
 export default config;

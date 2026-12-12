@@ -1,54 +1,87 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState, useCallback } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { SessionProvider, useSession } from "next-auth/react";
+import type { Session } from "next-auth";
+import { SWRConfig } from "swr";
 import { io, Socket } from "socket.io-client";
-import { AnimatePresence, motion } from "framer-motion";
-import { CheckCircle2, XCircle, Info, X } from "lucide-react";
+import { CheckCircle2, Info, X, XCircle } from "lucide-react";
+import { fetcher } from "@/lib/fetcher";
 
-type Toast = { id: string; message: string; variant: "success" | "error" | "info" };
-type ToastContextType = { push: (message: string, variant?: Toast["variant"]) => void };
+type ToastVariant = "success" | "error" | "info";
+type Toast = { id: string; message: string; variant: ToastVariant };
+type ToastContextType = { push: (message: string, variant?: ToastVariant) => void };
+
 const ToastContext = createContext<ToastContextType>({ push: () => {} });
 export const useToast = () => useContext(ToastContext);
 
-function ToastProvider({ children }: { children: React.ReactNode }) {
-  const [toasts, setToasts] = useState<Toast[]>([]);
+const toastIcons = {
+  success: <CheckCircle2 size={16} className="text-emerald-400" />,
+  error: <XCircle size={16} className="text-rose-400" />,
+  info: <Info size={16} className="text-brand-text" />,
+};
 
-  const push = useCallback((message: string, variant: Toast["variant"] = "info") => {
-    const id = Math.random().toString(36).slice(2);
-    setToasts((t) => [...t, { id, message, variant }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4000);
+function ToastProvider({ children }: { children: ReactNode }) {
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+
+  const dismiss = useCallback((id: string) => {
+    const timer = timers.current.get(id);
+    if (timer) clearTimeout(timer);
+    timers.current.delete(id);
+    setToasts((list) => list.filter((t) => t.id !== id));
   }, []);
 
-  const icon = { success: CheckCircle2, error: XCircle, info: Info };
+  const push = useCallback(
+    (message: string, variant: ToastVariant = "info") => {
+      const id = Math.random().toString(36).slice(2);
+      setToasts((list) => [...list.slice(-3), { id, message, variant }]);
+      timers.current.set(id, setTimeout(() => dismiss(id), 4000));
+    },
+    [dismiss]
+  );
+
+  useEffect(() => {
+    const map = timers.current;
+    return () => {
+      map.forEach((timer) => clearTimeout(timer));
+    };
+  }, []);
+
+  const value = useMemo(() => ({ push }), [push]);
 
   return (
-    <ToastContext.Provider value={{ push }}>
+    <ToastContext.Provider value={value}>
       {children}
-      <div className="fixed bottom-4 right-4 z-[100] flex flex-col gap-2">
-        <AnimatePresence>
-          {toasts.map((t) => {
-            const Icon = icon[t.variant];
-            return (
-              <motion.div
-                key={t.id}
-                initial={{ opacity: 0, y: 20, scale: 0.95 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, x: 40 }}
-                className="glass flex items-center gap-2 rounded-xl px-4 py-3 shadow-glow min-w-[260px]"
-              >
-                <Icon
-                  size={18}
-                  className={t.variant === "success" ? "text-emerald-400" : t.variant === "error" ? "text-rose-400" : "text-accent"}
-                />
-                <span className="text-sm text-gray-200">{t.message}</span>
-                <button onClick={() => setToasts((ts) => ts.filter((x) => x.id !== t.id))} className="ml-auto text-gray-500 hover:text-gray-300">
-                  <X size={14} />
-                </button>
-              </motion.div>
-            );
-          })}
-        </AnimatePresence>
+      <div
+        role="status"
+        aria-live="polite"
+        className="pointer-events-none fixed bottom-20 left-4 right-4 z-[100] flex flex-col items-end gap-2 md:bottom-6"
+      >
+        {toasts.map((t) => (
+          <div
+            key={t.id}
+            className="pointer-events-auto relative flex w-full max-w-sm animate-slide-up items-center gap-3 overflow-hidden rounded-lg border border-line bg-raised px-3.5 py-2.5 shadow-pop"
+          >
+            {toastIcons[t.variant]}
+            <p className="flex-1 text-sm text-ink">{t.message}</p>
+            <button
+              type="button"
+              onClick={() => dismiss(t.id)}
+              aria-label="Dismiss"
+              className="text-ink-faint transition-colors hover:text-ink"
+            >
+              <X size={14} />
+            </button>
+            <span
+              aria-hidden="true"
+              className={`absolute inset-x-0 bottom-0 h-[2px] origin-left animate-toastbar ${
+                t.variant === "success" ? "bg-emerald-400/70" : t.variant === "error" ? "bg-rose-400/70" : "bg-brand/70"
+              }`}
+            />
+          </div>
+        ))}
       </div>
     </ToastContext.Provider>
   );
@@ -58,7 +91,7 @@ type SocketContextType = { socket: Socket | null; connected: boolean };
 const SocketContext = createContext<SocketContextType>({ socket: null, connected: false });
 export const useSocket = () => useContext(SocketContext);
 
-function SocketProvider({ children }: { children: React.ReactNode }) {
+function SocketProvider({ children }: { children: ReactNode }) {
   const { status } = useSession();
   const [socket, setSocket] = useState<Socket | null>(null);
   const [connected, setConnected] = useState(false);
@@ -71,6 +104,8 @@ function SocketProvider({ children }: { children: React.ReactNode }) {
     setSocket(s);
     return () => {
       s.disconnect();
+      setSocket(null);
+      setConnected(false);
     };
   }, [status]);
 
@@ -78,12 +113,22 @@ function SocketProvider({ children }: { children: React.ReactNode }) {
   return <SocketContext.Provider value={value}>{children}</SocketContext.Provider>;
 }
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({ children, session }: { children: ReactNode; session: Session | null }) {
   return (
-    <SessionProvider>
-      <ToastProvider>
-        <SocketProvider>{children}</SocketProvider>
-      </ToastProvider>
+    <SessionProvider session={session} refetchOnWindowFocus={false}>
+      <SWRConfig
+        value={{
+          fetcher,
+          revalidateOnFocus: false,
+          dedupingInterval: 5000,
+          keepPreviousData: true,
+          errorRetryCount: 2,
+        }}
+      >
+        <ToastProvider>
+          <SocketProvider>{children}</SocketProvider>
+        </ToastProvider>
+      </SWRConfig>
     </SessionProvider>
   );
 }

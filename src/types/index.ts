@@ -7,9 +7,11 @@ export type ApiUser = {
   college: string | null;
   goals: string[];
   roles: string[];
+  availability?: string[];
   isOnline: boolean;
   skills: { id: string; level: string; skill: { id: string; name: string; category: string | null } }[];
   matchScore?: number;
+  matchReasons?: string[];
   connectionStatus?: "none" | "pending_sent" | "pending_received" | "connected";
 };
 
@@ -20,8 +22,16 @@ export type ApiTeam = {
   leaderId: string;
   maxMembers: number;
   lookingForRoles: string[];
+  lookingForSkills?: string[];
   isOpen: boolean;
-  members: { id: string; role: string; user: { id: string; name: string; avatarUrl: string | null; username: string } }[];
+  capacity?: number;
+  isMember?: boolean;
+  isLeader?: boolean;
+  isFull?: boolean;
+  myRequest?: { id: string; kind: "APPLICATION" | "INVITE"; status: string } | null;
+  fit?: { score: number; reasons: string[] } | null;
+  coverage?: { roleGaps: string[]; skillGaps: string[]; coverage: number | null };
+  members: { id: string; userId: string; role: string; user: { id: string; name: string; avatarUrl: string | null; username: string; isOnline?: boolean } }[];
   event?: { id: string; title: string } | null;
 };
 
@@ -37,6 +47,9 @@ export type ApiEvent = {
   tags: string[];
   organizer: { id: string; name: string };
   _count?: { participants: number; teams: number };
+  isJoined?: boolean;
+  myTeam?: { id: string; name: string } | null;
+  seekingCount?: number;
 };
 
 export type ApiNotification = {
@@ -53,6 +66,7 @@ export type ApiConversation = {
   id: string;
   isGroup: boolean;
   name: string | null;
+  team?: { id: string; name: string } | null;
   updatedAt: string;
   participants: { user: { id: string; name: string; avatarUrl: string | null; isOnline: boolean } }[];
   lastMessage?: { content: string; senderId: string; createdAt: string } | null;

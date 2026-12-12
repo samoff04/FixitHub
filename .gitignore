@@ -17,13 +17,10 @@ dist/
 # prisma
 prisma/dev.db
 prisma/dev.db-journal
-prisma/migrations/**/migration_lock.toml
 
 # env files
 .env
-.env*.local
-.env.development
-.env.production
+.env.*
 !.env.example
 
 # logs
@@ -42,5 +39,5 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# vercel (unused here but harmless to ignore)
+# vercel
 .vercel
