@@ -119,7 +119,7 @@ export default function RegisterPage() {
     >
       <form onSubmit={submit} className="space-y-4" noValidate={false}>
         {formError && (
-          <div role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-700">
+          <div role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">
             {formError}
           </div>
         )}
@@ -129,7 +129,7 @@ export default function RegisterPage() {
             id="name"
             required
             autoComplete="off"
-            placeholder="Jordan Lee"
+            placeholder="Your full name"
             disabled={loading}
             value={form.name}
             onChange={(e) => update("name", e.target.value)}
@@ -141,7 +141,7 @@ export default function RegisterPage() {
             id="username"
             required
             autoComplete="off"
-            placeholder="jordan_lee"
+            placeholder="Choose a username"
             disabled={loading}
             value={form.username}
             onChange={(e) => update("username", e.target.value)}

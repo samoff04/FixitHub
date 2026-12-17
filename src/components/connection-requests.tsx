@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import useSWR from "swr";
+import useSWR, { useSWRConfig } from "swr";
 import { Check, X } from "lucide-react";
 import { Avatar, Badge, Button, Card } from "./ui";
 import { useSocket, useToast } from "./providers";
@@ -12,6 +12,7 @@ import { timeAgo } from "@/lib/utils";
 
 export function ConnectionRequests() {
   const { data, mutate } = useSWR(keys.connections);
+  const { mutate: mutateGlobal } = useSWRConfig();
   const { socket } = useSocket();
   const { push } = useToast();
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -35,7 +36,7 @@ export function ConnectionRequests() {
     try {
       await api(`/api/connections/${id}`, { method: "PATCH", body: { action } });
       push(action === "accept" ? `You're now connected with ${name}.` : "Request declined.", action === "accept" ? "success" : "info");
-      await mutate();
+      await Promise.all([mutate(), mutateGlobal((key) => typeof key === "string" && /^\/api\/(profile|discover)/.test(key))]);
     } catch (e) {
       push(e instanceof Error ? e.message : "Could not update the request.", "error");
     } finally {

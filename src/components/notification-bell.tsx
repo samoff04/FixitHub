@@ -52,14 +52,14 @@ export function NotificationBell() {
       >
         <Bell size={18} />
         {unreadCount > 0 && (
-          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-semibold text-white ring-2 ring-base">
+          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-semibold text-white ring-2 ring-surface">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-3 w-[22rem] max-w-[calc(100vw-2rem)] animate-pop overflow-hidden rounded-2xl bg-white shadow-pop">
+        <div className="absolute right-0 z-50 mt-3 w-[22rem] max-w-[calc(100vw-2rem)] animate-pop overflow-hidden rounded-2xl bg-surface shadow-pop">
           <div className="flex items-center justify-between px-4 py-3">
             <p className="text-sm font-medium text-ink">Notifications</p>
             {unreadCount > 0 && (
@@ -80,7 +80,7 @@ export function NotificationBell() {
                   onClick={() => markRead(n.id, n.isRead)}
                   className={cn(
                     "flex gap-3 border-b border-ink/[0.05] px-4 py-3 transition-colors last:border-b-0 hover:bg-ink/[0.04]",
-                    !n.isRead && "bg-brand-soft/40"
+                    !n.isRead && "bg-brand-soft"
                   )}
                 >
                   <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink/[0.07] text-ink-muted">

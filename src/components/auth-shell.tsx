@@ -48,7 +48,7 @@ export function AuthShell({
             ))}
           </ul>
         </div>
-        <div aria-hidden className="relative -mb-2 max-w-sm animate-float rounded-2xl bg-surface p-5 shadow-float">
+        <div aria-hidden className="relative -mb-2 max-w-sm rounded-2xl bg-surface p-5 shadow-float">
           <div className="flex items-center justify-between">
             <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-brand">Team coverage</p>
             <span className="font-mono text-2xl font-semibold text-ink">

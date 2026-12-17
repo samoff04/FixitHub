@@ -71,7 +71,7 @@ export default function NotificationsPage() {
         <Card className="p-0">
           <ul className="divide-y divide-line">
             {items.map((n: any) => (
-              <li key={n.id} className={cn("flex items-start gap-3 px-4 py-3.5", !n.isRead && "bg-brand-soft/40")}>
+              <li key={n.id} className={cn("flex items-start gap-3 px-4 py-3.5", !n.isRead && "bg-brand-soft")}>
                 <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-raised text-ink-muted">
                   <NotificationIcon type={n.type} />
                 </span>
@@ -89,7 +89,7 @@ export default function NotificationsPage() {
                   type="button"
                   onClick={() => remove(n.id)}
                   aria-label="Delete notification"
-                  className="mt-1 text-ink-faint transition-colors hover:text-rose-700"
+                  className="mt-1 text-ink-faint transition-colors hover:text-rose-700 dark:hover:text-rose-300"
                 >
                   <Trash2 size={15} />
                 </button>

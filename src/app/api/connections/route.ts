@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { connectionRequestSchema } from "@/lib/validations";
-import { createNotification } from "@/lib/notifications";
+import { createNotification, emitConnectionChange } from "@/lib/notifications";
 import { fail, readJson, requireUser, limited } from "@/lib/api-helpers";
 import { miniUserSelect } from "@/lib/public-user";
 
@@ -51,6 +51,7 @@ export async function POST(req: Request) {
       prisma.connection.create({ data: { userAId: a, userBId: b } }),
     ]);
     await createNotification({ userId: receiverId, type: "CONNECTION_ACCEPTED", title: "Connection accepted", body: `${meUser?.name} accepted your connection request`, link: `/profile/${me}` });
+    emitConnectionChange(me, receiverId);
     return NextResponse.json({ connected: true });
   }
 
@@ -64,5 +65,6 @@ export async function POST(req: Request) {
     : await prisma.connectionRequest.create({ data: { senderId: me, receiverId, message } });
 
   await createNotification({ userId: receiverId, type: "CONNECTION_REQUEST", title: "New connection request", body: `${meUser?.name} wants to connect with you`, link: `/network` });
+  emitConnectionChange(me, receiverId);
   return NextResponse.json({ request }, { status: 201 });
 }

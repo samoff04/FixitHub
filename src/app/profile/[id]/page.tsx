@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import useSWR from "swr";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { Check, Clock, Flag, MessageSquare, Pencil, Plus, UserPlus, X } from "lucide-react";
+import { Check, Clock, MessageSquare, Pencil, Plus, UserPlus, X } from "lucide-react";
 import { Page } from "@/components/page-shell";
 import {
   Avatar,
@@ -19,11 +19,13 @@ import {
   Textarea,
   RoleChip,
 } from "@/components/ui";
+import { AvatarUploader } from "@/components/avatar-uploader";
+import { Endorsements } from "@/components/endorsements";
 import { useToast } from "@/components/providers";
 import { useDebounce } from "@/hooks/use-debounce";
 import { api } from "@/lib/api";
 import { fetcher } from "@/lib/fetcher";
-import { AVAILABILITY_OPTIONS, availabilityLabel, GOAL_OPTIONS, REPORT_REASONS, ROLE_OPTIONS, SKILL_LEVELS, goalLabel, roleLabel } from "@/lib/constants";
+import { AVAILABILITY_OPTIONS, availabilityLabel, GOAL_OPTIONS, ROLE_OPTIONS, SKILL_LEVELS, goalLabel, roleLabel } from "@/lib/constants";
 import { keys } from "@/lib/keys";
 import { formatDate } from "@/lib/utils";
 
@@ -32,12 +34,15 @@ type Draft = {
   name: string;
   college: string;
   bio: string;
-  avatarUrl: string;
+  timezone: string;
   roles: string[];
   goals: string[];
   availability: string[];
   skills: SkillDraft[];
 };
+
+const timeZones: string[] =
+  typeof Intl !== "undefined" && "supportedValuesOf" in Intl ? (Intl as any).supportedValuesOf("timeZone") : [];
 
 export default function ProfilePage() {
   const { id } = useParams<{ id: string }>();
@@ -53,10 +58,6 @@ export default function ProfilePage() {
   const [skillInput, setSkillInput] = useState("");
   const [skillLevel, setSkillLevel] = useState("intermediate");
   const [connecting, setConnecting] = useState(false);
-  const [reporting, setReporting] = useState(false);
-  const [reportReason, setReportReason] = useState(REPORT_REASONS[0]);
-  const [reportDetails, setReportDetails] = useState("");
-  const [sendingReport, setSendingReport] = useState(false);
   const welcomed = useRef(false);
 
   const debouncedSkill = useDebounce(skillInput.trim(), 250);
@@ -74,7 +75,7 @@ export default function ProfilePage() {
       name: user.name ?? "",
       college: user.college ?? "",
       bio: user.bio ?? "",
-      avatarUrl: user.avatarUrl ?? "",
+      timezone: user.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? "",
       roles: user.roles ?? [],
       goals: user.goals ?? [],
       availability: user.availability ?? [],
@@ -152,7 +153,7 @@ export default function ProfilePage() {
           name: draft.name.trim(),
           college: draft.college.trim(),
           bio: draft.bio.trim(),
-          avatarUrl: draft.avatarUrl.trim(),
+          timezone: draft.timezone.trim() || undefined,
           roles: draft.roles,
           goals: draft.goals,
           availability: draft.availability,
@@ -192,23 +193,6 @@ export default function ProfilePage() {
     }
   }
 
-  async function submitReport() {
-    setSendingReport(true);
-    try {
-      await api("/api/reports", {
-        method: "POST",
-        body: { reportedUserId: user.id, reason: reportReason, details: reportDetails.trim() || undefined },
-      });
-      push("Report submitted. Our moderators will review it.", "success");
-      setReporting(false);
-      setReportDetails("");
-    } catch (e) {
-      push(e instanceof Error ? e.message : "Could not submit the report.", "error");
-    } finally {
-      setSendingReport(false);
-    }
-  }
-
   const status: string = user.connectionStatus ?? "none";
 
   return (
@@ -221,12 +205,11 @@ export default function ProfilePage() {
 
       <Card>
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-          <Avatar
-            name={editing && draft ? draft.name || user.name : user.name}
-            src={editing && draft ? draft.avatarUrl || null : user.avatarUrl}
-            size={72}
-            online={isSelf ? undefined : user.isOnline}
-          />
+          {editing && draft ? (
+            <AvatarUploader name={draft.name || user.name} src={user.avatarUrl} size={88} onChanged={() => mutate()} />
+          ) : (
+            <Avatar name={user.name} src={user.avatarUrl} size={88} online={isSelf ? undefined : user.isOnline} />
+          )}
 
           <div className="min-w-0 flex-1">
             {editing && draft ? (
@@ -252,14 +235,19 @@ export default function ProfilePage() {
                     onChange={(e) => updateDraft({ bio: e.target.value })}
                   />
                 </Field>
-                <Field label="Photo URL" htmlFor="p-avatar" hint="Optional. Link to an image.">
+                <Field label="Timezone" htmlFor="p-tz" hint="Used to find times your team can meet. Never shown to others.">
                   <Input
-                    id="p-avatar"
-                    type="url"
-                    placeholder="https://"
-                    value={draft.avatarUrl}
-                    onChange={(e) => updateDraft({ avatarUrl: e.target.value })}
+                    id="p-tz"
+                    list="tz-list"
+                    placeholder="e.g. Asia/Kolkata"
+                    value={draft.timezone}
+                    onChange={(e) => updateDraft({ timezone: e.target.value })}
                   />
+                  <datalist id="tz-list">
+                    {timeZones.map((tz) => (
+                      <option key={tz} value={tz} />
+                    ))}
+                  </datalist>
                 </Field>
               </div>
             ) : (
@@ -313,46 +301,11 @@ export default function ProfilePage() {
                     Respond to request
                   </Button>
                 )}
-                <Button variant="ghost" onClick={() => setReporting((r) => !r)}>
-                  <Flag size={14} /> Report
-                </Button>
               </>
             )}
           </div>
         </div>
       </Card>
-
-      {reporting && !isSelf && (
-        <Card className="mt-4 space-y-4">
-          <p className="text-sm font-medium text-ink">Report {user.name}</p>
-          <Field label="Reason" htmlFor="r-reason">
-            <Select id="r-reason" value={reportReason} onChange={(e) => setReportReason(e.target.value)}>
-              {REPORT_REASONS.map((reason) => (
-                <option key={reason} value={reason}>
-                  {reason}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Details" htmlFor="r-details" hint="Optional. Tell us what happened.">
-            <Textarea
-              id="r-details"
-              rows={3}
-              maxLength={1000}
-              value={reportDetails}
-              onChange={(e) => setReportDetails(e.target.value)}
-            />
-          </Field>
-          <div className="flex gap-2">
-            <Button variant="danger" loading={sendingReport} onClick={submitReport}>
-              Submit report
-            </Button>
-            <Button variant="ghost" onClick={() => setReporting(false)}>
-              Cancel
-            </Button>
-          </div>
-        </Card>
-      )}
 
       <Card className="mt-4">
         <h2 className="text-sm font-medium text-ink">Skills</h2>
@@ -484,6 +437,8 @@ export default function ProfilePage() {
           </div>
         </div>
       </Card>
+
+      {!editing && <Endorsements userId={user.id} isSelf={isSelf} />}
     </Page>
   );
 }

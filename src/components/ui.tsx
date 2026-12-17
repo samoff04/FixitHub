@@ -177,7 +177,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(fu
           {visible ? <EyeOff size={16} /> : <Eye size={16} />}
         </button>
       </div>
-      {capsLock && <p className="mt-1.5 text-xs text-amber-600">Caps Lock is on.</p>}
+      {capsLock && <p className="mt-1.5 text-xs text-amber-600 dark:text-amber-300">Caps Lock is on.</p>}
     </div>
   );
 });
@@ -211,7 +211,7 @@ export function Field({
       </label>
       {children}
       {error ? (
-        <p className="mt-1.5 text-xs text-rose-600">{error}</p>
+        <p className="mt-1.5 text-xs text-rose-600 dark:text-rose-300">{error}</p>
       ) : hint ? (
         <p className="mt-1.5 text-xs text-ink-faint">{hint}</p>
       ) : null}
@@ -308,9 +308,9 @@ type BadgeTone = "neutral" | "brand" | "success" | "warning" | "danger";
 const badgeTones: Record<BadgeTone, string> = {
   neutral: "bg-ink/[0.05] text-ink-muted ring-ink/[0.08]",
   brand: "bg-brand-soft text-brand-text ring-brand/25",
-  success: "bg-signal-soft text-emerald-700 ring-emerald-500/25",
-  warning: "bg-amber-50 text-amber-700 ring-amber-200",
-  danger: "bg-rose-50 text-rose-700 ring-rose-200",
+  success: "bg-signal-soft text-emerald-700 dark:text-emerald-300 ring-emerald-500/25",
+  warning: "bg-amber-500/10 text-amber-700 dark:text-amber-300 ring-amber-500/30",
+  danger: "bg-rose-500/10 text-rose-700 dark:text-rose-300 ring-rose-500/25",
 };
 
 export function Badge({
@@ -374,12 +374,12 @@ export function Chip({
 }
 
 const avatarPalette = [
-  ["#E8F0FF", "#1D4ED8"],
-  ["#E3F6EC", "#047857"],
-  ["#FFF1D6", "#B45309"],
-  ["#FDE8F1", "#BE185D"],
-  ["#EFE8FF", "#6D28D9"],
-  ["#E0F4F8", "#0E7490"],
+  "bg-[#E8F0FF] text-[#1D4ED8] dark:bg-[#2563EB]/25 dark:text-[#A8C3FF]",
+  "bg-[#E3F6EC] text-[#047857] dark:bg-[#10B981]/25 dark:text-[#86EFC0]",
+  "bg-[#FFF1D6] text-[#B45309] dark:bg-[#F59E0B]/25 dark:text-[#FCD34D]",
+  "bg-[#FDE8F1] text-[#BE185D] dark:bg-[#EC4899]/25 dark:text-[#F9A8D4]",
+  "bg-[#EFE8FF] text-[#6D28D9] dark:bg-[#8B5CF6]/25 dark:text-[#C4B0FF]",
+  "bg-[#E0F4F8] text-[#0E7490] dark:bg-[#06B6D4]/25 dark:text-[#7DD3E8]",
 ];
 
 function hashName(name: string) {
@@ -399,19 +399,21 @@ export function Avatar({
   size?: number;
   online?: boolean;
 }) {
-  const [bg, fg] = avatarPalette[hashName(name) % avatarPalette.length];
+  const tone = avatarPalette[hashName(name) % avatarPalette.length];
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [src]);
   const dot = Math.max(8, Math.round(size * 0.26));
 
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
-      {src ? (
+      {src && !broken ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={name} className="h-full w-full rounded-full object-cover" />
+        <img src={src} alt={name} loading="lazy" onError={() => setBroken(true)} className="h-full w-full rounded-full object-cover" />
       ) : (
         <div
           aria-hidden="true"
-          className="flex h-full w-full items-center justify-center rounded-full font-semibold"
-          style={{ background: bg, color: fg, fontSize: Math.max(10, Math.round(size * 0.38)) }}
+          className={cn("flex h-full w-full items-center justify-center rounded-full font-semibold", tone)}
+          style={{ fontSize: Math.max(10, Math.round(size * 0.38)) }}
         >
           {initials(name)}
         </div>
@@ -464,7 +466,7 @@ export function EmptyState({
 export function ErrorState({ message, onRetry }: { message?: string; onRetry?: () => void }) {
   return (
     <div role="alert" className="rounded-2xl border border-rose-500/25 bg-rose-500/5 px-6 py-8 text-center">
-      <p className="text-sm text-rose-700">{message ?? "We couldn't load this. Check your connection and try again."}</p>
+      <p className="text-sm text-rose-700 dark:text-rose-300">{message ?? "We couldn't load this. Check your connection and try again."}</p>
       {onRetry && (
         <Button variant="secondary" size="sm" className="mt-4" onClick={onRetry}>
           Try again

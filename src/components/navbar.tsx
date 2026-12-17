@@ -1,5 +1,6 @@
 "use client";
 
+import { ThemeToggle } from "./theme";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -41,7 +42,6 @@ const APP_ROUTES = [
   "/notifications",
   "/settings",
   "/profile",
-  "/admin",
 ];
 
 const warmedAt = new Map<string, number>();
@@ -93,7 +93,7 @@ export function Navbar() {
   return (
     <>
       <header className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4">
-        <div className="pointer-events-auto flex h-14 w-full max-w-[920px] animate-nav-in items-center gap-2 rounded-2xl bg-white/90 pl-3 pr-2 shadow-float backdrop-blur-xl">
+        <div className="pointer-events-auto flex h-14 w-full max-w-[920px] animate-nav-in items-center gap-2 rounded-2xl bg-surface/90 pl-3 pr-2 shadow-float backdrop-blur-xl">
           <Link href="/dashboard" className="mr-1 flex items-center gap-2.5 pr-2" aria-label="FixitHub dashboard">
             <Image src="/logo.png" alt="" width={28} height={28} className="rounded-lg" priority />
             <span className="hidden font-display text-[15px] font-semibold tracking-tight text-ink sm:block">FixitHub</span>
@@ -119,7 +119,7 @@ export function Navbar() {
                 aria-current={isActive(link.href) ? "page" : undefined}
                 className={cn(
                   "relative z-10 flex h-8 items-center rounded-lg px-3 text-[13px] font-medium transition-colors",
-                  isActive(link.href) ? "text-white" : "text-ink-muted hover:text-ink"
+                  isActive(link.href) ? "text-ink-on" : "text-ink-muted hover:text-ink"
                 )}
               >
                 {link.label}
@@ -137,20 +137,21 @@ export function Navbar() {
               type="button"
               onClick={openPalette}
               aria-label="Open command menu"
-              className="hidden h-9 items-center gap-2 rounded-xl bg-ink/[0.04] px-3 text-[13px] text-ink-faint ring-1 ring-inset ring-ink/[0.08] transition-colors hover:bg-ink/[0.08] hover:text-ink-muted lg:flex"
+              className="hidden h-9 items-center gap-2 rounded-xl bg-ink/[0.04] px-3 text-[13px] text-ink-faint ring-1 ring-inset ring-ink/[0.08] transition-colors hover:bg-ink/[0.08] hover:text-ink-muted xl:flex"
             >
               <Search size={14} />
               Search
-              <kbd className="ml-3 rounded-md bg-ink/[0.08] px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">Ctrl K</kbd>
+              <kbd className="ml-3 rounded-md bg-ink/[0.08] px-1.5 py-0.5 whitespace-nowrap font-mono text-[10px] text-ink-muted">Ctrl K</kbd>
             </button>
             <button
               type="button"
               onClick={openPalette}
               aria-label="Open command menu"
-              className="flex h-9 w-9 items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-ink/[0.07] hover:text-ink lg:hidden"
+              className="flex h-9 w-9 items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-ink/[0.07] hover:text-ink xl:hidden"
             >
               <Search size={17} />
             </button>
+            <ThemeToggle />
             <NotificationBell />
             <AccountMenu />
           </div>
@@ -161,7 +162,7 @@ export function Navbar() {
         aria-label="Mobile"
         className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4 pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        <div className="pointer-events-auto grid w-full max-w-md grid-cols-6 rounded-2xl bg-white/90 p-1 shadow-float backdrop-blur-xl">
+        <div className="pointer-events-auto grid w-full max-w-md grid-cols-6 rounded-2xl bg-surface/90 p-1 shadow-float backdrop-blur-xl">
           {links.map((link) => (
             <Link
               key={link.href}
@@ -170,12 +171,12 @@ export function Navbar() {
               aria-current={isActive(link.href) ? "page" : undefined}
               className={cn(
                 "flex h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-medium transition-colors",
-                isActive(link.href) ? "bg-ink text-white" : "text-ink-faint"
+                isActive(link.href) ? "bg-ink text-ink-on" : "text-ink-faint"
               )}
             >
               <span className="relative">
-                <link.icon size={18} className={isActive(link.href) ? "text-brand-text" : undefined} />
-                {badgeFor(link.href) > 0 && <span className="absolute -right-1.5 -top-1 h-2 w-2 rounded-full bg-brand ring-2 ring-white" />}
+                <link.icon size={18} />
+                {badgeFor(link.href) > 0 && <span className="absolute -right-1.5 -top-1 h-2 w-2 rounded-full bg-brand ring-2 ring-surface" />}
               </span>
               {link.label === "Dashboard" ? "Home" : link.label}
             </Link>

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { createNotification } from "@/lib/notifications";
+import { createNotification, emitConnectionChange } from "@/lib/notifications";
 import { fail, readJson, requireUser } from "@/lib/api-helpers";
 
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
@@ -16,6 +16,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 
   if (action === "decline") {
     await prisma.connectionRequest.update({ where: { id: params.id }, data: { status: "DECLINED", respondedAt: new Date() } });
+    emitConnectionChange(me, request.senderId);
     return NextResponse.json({ status: "DECLINED" });
   }
 
@@ -26,6 +27,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   ]);
   const receiver = await prisma.user.findUnique({ where: { id: me }, select: { name: true } });
   await createNotification({ userId: request.senderId, type: "CONNECTION_ACCEPTED", title: "Connection accepted", body: `${receiver?.name} accepted your connection request`, link: `/profile/${me}` });
+  emitConnectionChange(me, request.senderId);
   return NextResponse.json({ status: "ACCEPTED" });
 }
 
@@ -42,6 +44,7 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
     if (request.senderId !== me) return fail("Request not found", 404);
     if (request.status !== "PENDING") return fail("Request already handled", 409);
     await prisma.connectionRequest.update({ where: { id: params.id }, data: { status: "CANCELED", respondedAt: new Date() } });
+    emitConnectionChange(me, request.receiverId);
     return NextResponse.json({ status: "CANCELED" });
   }
 
@@ -50,5 +53,6 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
   const existing = await prisma.connection.findUnique({ where: { userAId_userBId: { userAId: a, userBId: b } } });
   if (!existing) return fail("Not found", 404);
   await prisma.connection.delete({ where: { id: existing.id } });
+  emitConnectionChange(me, params.id);
   return NextResponse.json({ status: "REMOVED" });
 }

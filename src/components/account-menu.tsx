@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { signOut, useSession } from "next-auth/react";
-import { LogOut, Settings, ShieldAlert, User, Users } from "lucide-react";
+import useSWR from "swr";
+import { LogOut, Settings, User, Users } from "lucide-react";
 import { Avatar } from "./ui";
+import { keys } from "@/lib/keys";
 import { cn } from "@/lib/utils";
 
 const itemClass =
@@ -12,6 +14,7 @@ const itemClass =
 
 export function AccountMenu() {
   const { data: session } = useSession();
+  const { data: me } = useSWR(session?.user ? keys.profile("me") : null);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -34,7 +37,7 @@ export function AccountMenu() {
 
   const user = session.user as any;
   const name: string = user.name ?? "Account";
-  const isAdmin = user.role === "ADMIN";
+  const photo: string | null = me?.user ? me.user.avatarUrl : user.image ?? null;
 
   return (
     <div className="relative" ref={ref}>
@@ -49,16 +52,16 @@ export function AccountMenu() {
           open && "ring-2 ring-ink/15"
         )}
       >
-        <Avatar name={name} src={user.image} size={28} />
+        <Avatar name={name} src={photo} size={28} />
       </button>
 
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-50 mt-3 w-64 animate-pop rounded-2xl bg-white p-1.5 shadow-pop"
+          className="absolute right-0 z-50 mt-3 w-64 animate-pop rounded-2xl bg-surface p-1.5 shadow-pop"
         >
           <div className="flex items-center gap-3 px-3 py-2.5">
-            <Avatar name={name} src={user.image} size={36} />
+            <Avatar name={name} src={photo} size={36} />
             <div className="min-w-0">
               <p className="truncate text-sm font-medium text-ink">{name}</p>
               <p className="truncate text-xs text-ink-faint">{user.email}</p>
@@ -76,11 +79,6 @@ export function AccountMenu() {
           <Link href="/settings" role="menuitem" onClick={() => setOpen(false)} className={itemClass}>
             <Settings size={16} /> Settings
           </Link>
-          {isAdmin && (
-            <Link href="/admin/reports" role="menuitem" onClick={() => setOpen(false)} className={itemClass}>
-              <ShieldAlert size={16} /> Moderation
-            </Link>
-          )}
 
           <div className="my-1 h-px bg-ink/[0.08]" />
 
@@ -88,7 +86,7 @@ export function AccountMenu() {
             type="button"
             role="menuitem"
             onClick={() => signOut({ callbackUrl: "/" })}
-            className={cn(itemClass, "hover:bg-rose-500/10 hover:text-rose-700")}
+            className={cn(itemClass, "hover:bg-rose-500/10 hover:text-rose-700 dark:hover:text-rose-300")}
           >
             <LogOut size={16} /> Sign out
           </button>

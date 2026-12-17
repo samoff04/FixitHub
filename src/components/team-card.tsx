@@ -44,7 +44,7 @@ export function TeamCard({ team }: { team: ApiTeam }) {
       )}
 
       {team.fit && !team.isMember && team.fit.reasons[0] && (
-        <p className="flex items-start gap-2 text-xs text-emerald-700">
+        <p className="flex items-start gap-2 text-xs text-emerald-700 dark:text-emerald-300">
           <span className="mt-[5px] h-1 w-1 shrink-0 rounded-full bg-signal" />
           {team.fit.reasons[0]}
         </p>

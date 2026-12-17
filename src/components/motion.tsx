@@ -20,7 +20,7 @@ export function FitRing({
   const r = (size - stroke) / 2;
   const circ = 2 * Math.PI * r;
   const off = circ * (1 - v / 100);
-  const color = v >= 65 ? "#10B981" : v >= 40 ? "#4f46e5" : "#98A1B8";
+  const color = v >= 65 ? "rgb(var(--signal))" : v >= 40 ? "rgb(var(--brand))" : "rgb(var(--ink-faint))";
   return (
     <div
       className={cn("relative shrink-0", className)}
@@ -29,17 +29,16 @@ export function FitRing({
       aria-label={`${label ?? "Fit"} ${v} out of 100`}
     >
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#E3E6EF" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" style={{ stroke: "rgb(var(--line))" }} strokeWidth={stroke} />
         <circle
           cx={size / 2}
           cy={size / 2}
           r={r}
           fill="none"
-          stroke={color}
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={circ}
-          style={{ ["--ring-circ" as any]: circ, ["--ring-off" as any]: off, strokeDashoffset: off }}
+          style={{ ["--ring-circ" as any]: circ, ["--ring-off" as any]: off, strokeDashoffset: off, stroke: color }}
           className="animate-ring"
         />
       </svg>
@@ -128,7 +127,7 @@ export function Tabs<T extends string>({
       ))}
       <span
         aria-hidden="true"
-        className="absolute -bottom-px h-0.5 rounded-full bg-brand shadow-[0_0_12px_rgba(77,159,255,0.8)] transition-all duration-300 ease-out"
+        className="absolute -bottom-px h-0.5 rounded-full bg-brand transition-all duration-300 ease-out"
         style={{ left: bar.left, width: bar.width }}
       />
     </div>

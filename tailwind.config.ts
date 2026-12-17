@@ -1,24 +1,30 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
+  darkMode: "class",
   content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
   theme: {
     extend: {
       colors: {
-        canvas: "#F5F6FA",
-        surface: "#FFFFFF",
-        raised: "#F0F2F8",
-        line: { DEFAULT: "#E3E6EF", strong: "#CBD1E1" },
-        ink: { DEFAULT: "#0B1020", muted: "#55607A", faint: "#6B7490" },
-        brand: {
-          DEFAULT: "#4F46E5",
-          hover: "#4338CA",
-          soft: "rgba(79,70,229,0.09)",
-          text: "#4338CA",
+        canvas: "rgb(var(--canvas) / <alpha-value>)",
+        surface: "rgb(var(--surface) / <alpha-value>)",
+        raised: "rgb(var(--raised) / <alpha-value>)",
+        line: { DEFAULT: "rgb(var(--line) / <alpha-value>)", strong: "rgb(var(--line-strong) / <alpha-value>)" },
+        ink: {
+          DEFAULT: "rgb(var(--ink) / <alpha-value>)",
+          muted: "rgb(var(--ink-muted) / <alpha-value>)",
+          faint: "rgb(var(--ink-faint) / <alpha-value>)",
+          on: "rgb(var(--ink-on) / <alpha-value>)",
         },
-        signal: { DEFAULT: "#059669", soft: "rgba(16,185,129,0.12)" },
+        brand: {
+          DEFAULT: "rgb(var(--brand) / <alpha-value>)",
+          hover: "rgb(var(--brand-hover) / <alpha-value>)",
+          soft: "rgb(var(--brand) / var(--soft-a))",
+          text: "rgb(var(--brand-text) / <alpha-value>)",
+        },
+        signal: { DEFAULT: "rgb(var(--signal) / <alpha-value>)", soft: "rgb(var(--signal) / var(--soft-a))" },
       },
-      borderColor: { DEFAULT: "#E3E6EF" },
+      borderColor: { DEFAULT: "rgb(var(--line) / 1)" },
       fontFamily: {
         sans: ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
         display: ["var(--font-sans)", "ui-sans-serif", "sans-serif"],
@@ -26,9 +32,9 @@ const config: Config = {
       },
       borderRadius: { "2xl": "1.125rem" },
       boxShadow: {
-        card: "0 1px 2px rgba(11,16,32,0.04), 0 12px 32px -16px rgba(11,16,32,0.12)",
-        pop: "0 24px 60px -16px rgba(11,16,32,0.25), 0 0 0 1px rgba(11,16,32,0.06)",
-        float: "0 18px 50px -16px rgba(11,16,32,0.28), 0 0 0 1px rgba(11,16,32,0.05)",
+        card: "0 1px 2px rgb(var(--shadow) / var(--sh-1)), 0 12px 32px -16px rgb(var(--shadow) / var(--sh-2))",
+        pop: "0 24px 60px -16px rgb(var(--shadow) / var(--sh-3)), 0 0 0 1px rgb(var(--ring-edge) / var(--edge-a))",
+        float: "0 18px 50px -16px rgb(var(--shadow) / var(--sh-3)), 0 0 0 1px rgb(var(--ring-edge) / var(--edge-a))",
       },
       keyframes: {
         ring: { from: { strokeDashoffset: "var(--ring-circ)" }, to: { strokeDashoffset: "var(--ring-off)" } },

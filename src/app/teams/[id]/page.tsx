@@ -5,10 +5,12 @@ import Link from "next/link";
 import useSWR from "swr";
 import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Check, LogOut, MessageSquare, Send, UserMinus, Users, X } from "lucide-react";
+import { Award, Check, LogOut, MessageSquare, Send, UserMinus, Users, X } from "lucide-react";
 import { Page } from "@/components/page-shell";
 import { Avatar, Badge, Button, Card, RoleChip, EmptyState, ErrorState, Skeleton, Textarea } from "@/components/ui";
 import { CandidateCard, InviteButton } from "@/components/candidate-card";
+import { EndorsePanel } from "@/components/endorsements";
+import { TeamInsights } from "@/components/team-insights";
 import { FitRing, Meter, Reasons, Tabs } from "@/components/motion";
 import { useSocket, useToast } from "@/components/providers";
 import { api } from "@/lib/api";
@@ -29,6 +31,8 @@ export default function TeamDetailPage() {
   const { data: reqs, mutate: mutateReqs } = useSWR(isLeader ? `/api/teams/${id}/requests` : null, fetcher);
   const { data: recs, mutate: mutateRecs } = useSWR(isLeader ? `/api/teams/${id}/recommendations` : null, fetcher);
 
+  const { data: endorsed, mutate: mutateEndorsed } = useSWR<{ given: Record<string, string[]> }>(team?.isMember ? `/api/teams/${id}/endorsements` : null, fetcher);
+  const [endorsing, setEndorsing] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [message, setMessage] = useState("");
@@ -230,7 +234,8 @@ export default function TeamDetailPage() {
                 <Card className="p-0">
                   <ul className="stagger divide-y divide-line">
                     {team.members.map((m: any, i: number) => (
-                      <li key={m.id} style={{ ["--i" as any]: i }} className="flex items-center justify-between gap-3 px-5 py-3">
+                      <li key={m.id} style={{ ["--i" as any]: i }}>
+                       <div className="flex items-center justify-between gap-3 px-5 py-3">
                         <Link href={`/profile/${m.user.id}`} className="flex min-w-0 items-center gap-3">
                           <Avatar name={m.user.name} src={m.user.avatarUrl} online={m.user.isOnline} size={34} />
                           <div className="min-w-0">
@@ -241,11 +246,31 @@ export default function TeamDetailPage() {
                             </p>
                           </div>
                         </Link>
+                        <div className="flex shrink-0 items-center gap-1">
+                        {isMember && m.userId !== meId && (
+                          <Button variant="ghost" size="sm" aria-label={`Endorse ${m.user.name}`} onClick={() => setEndorsing(endorsing === m.userId ? null : m.userId)}>
+                            <Award size={15} className={endorsed?.given?.[m.userId]?.length ? "text-brand-text" : undefined} />
+                          </Button>
+                        )}
                         {isLeader && m.role !== "LEADER" && (
                           <Button variant="ghost" size="sm" aria-label={`Remove ${m.user.name}`} loading={busy === `remove-${m.userId}`} onClick={() => run(`remove-${m.userId}`, () => api(`/api/teams/${id}/members/${m.userId}`, { method: "DELETE" }), `${m.user.name} was removed.`)}>
                             <UserMinus size={15} />
                           </Button>
                         )}
+                        </div>
+                       </div>
+                       {endorsing === m.userId && (
+                         <EndorsePanel
+                           teamId={id}
+                           toId={m.userId}
+                           name={m.user.name}
+                           current={endorsed?.given?.[m.userId] ?? []}
+                           onSaved={() => {
+                             setEndorsing(null);
+                             mutateEndorsed();
+                           }}
+                         />
+                       )}
                       </li>
                     ))}
                   </ul>
@@ -306,6 +331,7 @@ export default function TeamDetailPage() {
         </div>
 
         <aside className="space-y-4 lg:sticky lg:top-28 lg:self-start">
+          {isMember && <TeamInsights teamId={id} />}
           <Card className="space-y-4 p-5">
             <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-faint">Team coverage</p>
             {cov?.coverage === null || cov?.coverage === undefined ? (

@@ -85,6 +85,11 @@ model User {
   reportsAgainst     Report[]            @relation("ReportedUser")
   settings           UserSettings?
   teamRequests       TeamRequest[]
+  avatar             UserAvatar?
+  ideas              Idea[]
+  ideaBacks          IdeaBacker[]
+  endorsementsGiven    Endorsement[] @relation("EndorsementFrom")
+  endorsementsReceived Endorsement[] @relation("EndorsementTo")
 
   @@index([role])
 }
@@ -154,6 +159,7 @@ model Team {
   conversation Conversation?
 
   @@index([eventId])
+  endorsements Endorsement[]
 }
 
 model TeamMember {
@@ -185,6 +191,7 @@ model Event {
   organizer    User               @relation("Organizer", fields: [organizerId], references: [id], onDelete: Cascade)
   teams        Team[]
   participants EventParticipant[]
+  ideas        Idea[]
 
   @@index([startDate])
 }
@@ -293,4 +300,54 @@ model TeamRequest {
   @@unique([teamId, userId])
   @@index([teamId, status])
   @@index([userId, status])
+}
+
+model UserAvatar {
+  userId    String   @id
+  data      Bytes
+  mime      String
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Idea {
+  id          String   @id @default(cuid())
+  eventId     String
+  authorId    String
+  title       String
+  pitch       String   @db.Text
+  neededRoles String[] @default([])
+  createdAt   DateTime @default(now())
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  backers     IdeaBacker[]
+
+  @@index([eventId, createdAt])
+}
+
+model IdeaBacker {
+  id        String   @id @default(cuid())
+  ideaId    String
+  userId    String
+  createdAt DateTime @default(now())
+  idea      Idea     @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([ideaId, userId])
+  @@index([userId])
+}
+
+model Endorsement {
+  id        String   @id @default(cuid())
+  teamId    String
+  fromId    String
+  toId      String
+  trait     String
+  createdAt DateTime @default(now())
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  from      User     @relation("EndorsementFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to        User     @relation("EndorsementTo", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, fromId, toId, trait])
+  @@index([toId])
 }

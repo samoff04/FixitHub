@@ -1,5 +1,5 @@
 import { prisma } from "./db";
-import { emitToUser } from "./socket-server";
+import { emitToUser, emitToUsers } from "./socket-server";
 import type { NotificationType } from "@prisma/client";
 
 export async function createNotification(params: {
@@ -19,4 +19,8 @@ export async function createNotification(params: {
   const notification = await prisma.notification.create({ data: params });
   emitToUser(params.userId, "notification:new", notification);
   return notification;
+}
+/** Tell both people (and any other tab they have open) that their connection state changed. */
+export function emitConnectionChange(...userIds: string[]) {
+  emitToUsers(userIds, "connection:update", { at: Date.now() });
 }

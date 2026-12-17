@@ -5,13 +5,13 @@ export type ButtonSize = "sm" | "md" | "lg";
 
 const variants: Record<ButtonVariant, string> = {
   primary:
-    "bg-brand text-white shadow-[0_10px_24px_-12px_rgba(79,70,229,0.75)] hover:bg-brand-hover active:translate-y-px",
+    "bg-brand text-white shadow-[0_10px_24px_-12px_rgb(var(--brand)/0.75)] hover:bg-brand-hover active:translate-y-px",
   accent:
-    "bg-ink text-white hover:bg-[#1c2438] active:translate-y-px",
+    "bg-ink text-ink-on hover:bg-ink/90 active:translate-y-px",
   secondary:
     "bg-surface text-ink ring-1 ring-inset ring-line-strong hover:bg-raised active:translate-y-px",
   ghost: "text-ink-muted hover:bg-ink/[0.06] hover:text-ink",
-  danger: "bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200 hover:bg-rose-100",
+  danger: "bg-rose-500/10 text-rose-700 dark:text-rose-300 ring-1 ring-inset ring-rose-500/25 hover:bg-rose-500/15",
 };
 
 const sizes: Record<ButtonSize, string> = {

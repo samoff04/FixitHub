@@ -36,14 +36,6 @@ export const AVAILABILITY_VALUES = AVAILABILITY_OPTIONS.map((a) => a.value);
 
 export const EVENT_TYPES = ["Hackathon", "Workshop", "Project sprint", "Meetup", "Competition"];
 
-export const REPORT_REASONS = [
-  "Spam or scam",
-  "Harassment or abuse",
-  "Fake profile",
-  "Inappropriate content",
-  "Other",
-];
-
 const roleMap: Record<string, string> = Object.fromEntries(ROLE_OPTIONS.map((r) => [r.value, r.label]));
 const goalMap: Record<string, string> = Object.fromEntries(GOAL_OPTIONS.map((g) => [g.value, g.label]));
 
@@ -66,14 +58,14 @@ export function matchLabel(score: number): { label: string; tone: "success" | "b
   return null;
 }
 const roleTones: Record<string, { chip: string; dot: string }> = {
-  frontend: { chip: "bg-[#E8F0FF] text-[#1D4ED8]", dot: "bg-[#2563EB]" },
-  backend: { chip: "bg-[#E3F6EC] text-[#047857]", dot: "bg-[#10B981]" },
-  designer: { chip: "bg-[#FDE8F1] text-[#BE185D]", dot: "bg-[#EC4899]" },
-  ml: { chip: "bg-[#EFE8FF] text-[#6D28D9]", dot: "bg-[#8B5CF6]" },
-  pm: { chip: "bg-[#FFF1D6] text-[#B45309]", dot: "bg-[#F59E0B]" },
-  mobile: { chip: "bg-[#FFE9DD] text-[#C2410C]", dot: "bg-[#F97316]" },
-  devops: { chip: "bg-[#DFF4F8] text-[#0E7490]", dot: "bg-[#06B6D4]" },
-  data: { chip: "bg-[#E6F0D9] text-[#3F6212]", dot: "bg-[#84CC16]" },
+  frontend: { chip: "bg-[#E8F0FF] text-[#1D4ED8] dark:bg-[#2563EB]/20 dark:text-[#A8C3FF]", dot: "bg-[#2563EB]" },
+  backend: { chip: "bg-[#E3F6EC] text-[#047857] dark:bg-[#10B981]/20 dark:text-[#86EFC0]", dot: "bg-[#10B981]" },
+  designer: { chip: "bg-[#FDE8F1] text-[#BE185D] dark:bg-[#EC4899]/20 dark:text-[#F9A8D4]", dot: "bg-[#EC4899]" },
+  ml: { chip: "bg-[#EFE8FF] text-[#6D28D9] dark:bg-[#8B5CF6]/20 dark:text-[#C4B0FF]", dot: "bg-[#8B5CF6]" },
+  pm: { chip: "bg-[#FFF1D6] text-[#B45309] dark:bg-[#F59E0B]/20 dark:text-[#FCD34D]", dot: "bg-[#F59E0B]" },
+  mobile: { chip: "bg-[#FFE9DD] text-[#C2410C] dark:bg-[#F97316]/20 dark:text-[#FDBA74]", dot: "bg-[#F97316]" },
+  devops: { chip: "bg-[#DFF4F8] text-[#0E7490] dark:bg-[#06B6D4]/20 dark:text-[#7DD3E8]", dot: "bg-[#06B6D4]" },
+  data: { chip: "bg-[#E6F0D9] text-[#3F6212] dark:bg-[#84CC16]/20 dark:text-[#BEF264]", dot: "bg-[#84CC16]" },
 };
 
 export function roleTone(value: string) {

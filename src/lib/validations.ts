@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ROLE_VALUES, GOAL_VALUES, AVAILABILITY_VALUES } from "./constants";
+import { utcOffsetMinutes } from "./chemistry";
 
 export const registerSchema = z.object({
   name: z.string().min(2).max(60),
@@ -17,7 +18,11 @@ export const profileUpdateSchema = z.object({
   bio: z.string().max(500).optional(),
   college: z.string().max(120).optional(),
   gradYear: z.number().int().min(2020).max(2035).optional(),
-  timezone: z.string().max(60).optional(),
+  timezone: z
+    .string()
+    .max(60)
+    .refine((tz) => tz === "" || utcOffsetMinutes(tz) !== null, "Choose a valid timezone, e.g. Asia/Kolkata")
+    .optional(),
   avatarUrl: z
     .string()
     .url()
@@ -92,8 +97,13 @@ export const settingsSchema = z.object({
   showAvailability: z.boolean().optional(),
 });
 
-export const reportSchema = z.object({
-  reportedUserId: z.string().min(1),
-  reason: z.string().min(3).max(120),
-  details: z.string().max(1000).optional(),
+export const ideaSchema = z.object({
+  title: z.string().trim().min(3).max(80),
+  pitch: z.string().trim().min(10).max(600),
+  neededRoles: z.array(z.enum(ROLE_VALUES as [string, ...string[]])).max(6).default([]),
+});
+
+export const endorsementSchema = z.object({
+  toId: z.string().min(1),
+  traits: z.array(z.string()).max(3),
 });

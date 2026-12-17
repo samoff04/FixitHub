@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ReactNode } from "react";
 import { SessionProvider, useSession } from "next-auth/react";
 import type { Session } from "next-auth";
-import { SWRConfig } from "swr";
+import { SWRConfig, useSWRConfig } from "swr";
 import { io, Socket } from "socket.io-client";
 import { CheckCircle2, Info, X, XCircle } from "lucide-react";
 import { fetcher } from "@/lib/fetcher";
@@ -18,7 +18,7 @@ export const useToast = () => useContext(ToastContext);
 
 const toastIcons = {
   success: <CheckCircle2 size={16} className="text-signal" />,
-  error: <XCircle size={16} className="text-rose-600" />,
+  error: <XCircle size={16} className="text-rose-600 dark:text-rose-300" />,
   info: <Info size={16} className="text-brand-text" />,
 };
 
@@ -95,10 +95,18 @@ function SocketProvider({ children }: { children: ReactNode }) {
   const { status } = useSession();
   const [socket, setSocket] = useState<Socket | null>(null);
   const [connected, setConnected] = useState(false);
+  const { mutate } = useSWRConfig();
 
   useEffect(() => {
     if (status !== "authenticated") return;
     const s = io({ path: "/api/socket" });
+    const refreshPeople = () => {
+      mutate((key) => typeof key === "string" && /^\/api\/(profile|connections|discover|conversations)/.test(key));
+    };
+    s.on("connection:update", refreshPeople);
+    s.on("notification:new", (n: { type?: string }) => {
+      if (n?.type?.startsWith("CONNECTION")) refreshPeople();
+    });
     s.on("connect", () => setConnected(true));
     s.on("disconnect", () => setConnected(false));
     setSocket(s);
@@ -107,7 +115,7 @@ function SocketProvider({ children }: { children: ReactNode }) {
       setSocket(null);
       setConnected(false);
     };
-  }, [status]);
+  }, [status, mutate]);
 
   const value = useMemo(() => ({ socket, connected }), [socket, connected]);
   return <SocketContext.Provider value={value}>{children}</SocketContext.Provider>;
@@ -119,8 +127,9 @@ export function Providers({ children, session }: { children: ReactNode; session:
       <SWRConfig
         value={{
           fetcher,
-          revalidateOnFocus: false,
-          dedupingInterval: 5000,
+          revalidateOnFocus: true,
+          focusThrottleInterval: 4000,
+          dedupingInterval: 2000,
           keepPreviousData: true,
           errorRetryCount: 2,
         }}

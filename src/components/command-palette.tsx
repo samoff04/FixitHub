@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import useSWR from "swr";
 import {
-  Bell, CalendarDays, Compass, CornerDownLeft, LayoutDashboard, MessageSquare, Network, Plus, Search, Settings, User, Users,
+  Bell, CalendarDays, Moon, Compass, CornerDownLeft, LayoutDashboard, MessageSquare, Network, Plus, Search, Settings, User, Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Avatar } from "./ui";
 import { useDebounce } from "@/hooks/use-debounce";
+import { toggleTheme } from "./theme";
 import { keys } from "@/lib/keys";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +28,7 @@ const PAGES: Item[] = [
   { id: "settings", label: "Settings", icon: Settings, href: "/settings", group: "Go to" },
   { id: "new-team", label: "Create a team", hint: "Action", icon: Plus, href: "/teams?new=1", group: "Actions" },
   { id: "new-event", label: "Host an event", hint: "Action", icon: Plus, href: "/events?new=1", group: "Actions" },
+  { id: "toggle-theme", label: "Toggle light / dark theme", hint: "Action", icon: Moon, href: "", group: "Actions" },
 ];
 
 export function CommandPalette() {
@@ -84,6 +86,7 @@ export function CommandPalette() {
 
   const go = (item: Item) => {
     setOpen(false);
+    if (item.id === "toggle-theme") return toggleTheme();
     router.push(item.href);
   };
 
@@ -104,7 +107,7 @@ export function CommandPalette() {
   return (
     <div className="fixed inset-0 z-[60] flex items-start justify-center px-4 pt-[14vh]" role="dialog" aria-modal="true" aria-label="Command menu">
       <button type="button" aria-label="Close" className="absolute inset-0 animate-fade-in bg-ink/30 backdrop-blur-sm" onClick={() => setOpen(false)} />
-      <div className="relative w-full max-w-xl animate-pop overflow-hidden rounded-2xl bg-white shadow-pop" onKeyDown={onKeyDown}>
+      <div className="relative w-full max-w-xl animate-pop overflow-hidden rounded-2xl bg-surface shadow-pop" onKeyDown={onKeyDown}>
         <div className="flex items-center gap-3 border-b border-ink/[0.08] px-4">
           <Search size={16} className="text-ink-faint" />
           <input

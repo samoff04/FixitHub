@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 import useSWR from "swr";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { CalendarDays, Check, MapPin, Plus, Users } from "lucide-react";
+import { CalendarDays, CalendarPlus, Check, Link2, MapPin, Plus, Users } from "lucide-react";
 import { Page } from "@/components/page-shell";
 import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, Textarea, Toggle } from "@/components/ui";
 import { TeamBuilder } from "@/components/team-builder";
+import { IdeaBoard } from "@/components/idea-board";
 import { CountUp } from "@/components/motion";
 import { useSocket, useToast } from "@/components/providers";
 import { api } from "@/lib/api";
@@ -100,6 +101,20 @@ export default function EventDetailPage() {
             ))}
         </div>
         <p className="relative max-w-2xl text-[15px] leading-relaxed text-ink-muted">{event.description}</p>
+        <div className="relative flex flex-wrap gap-2">
+          <a href={`/api/events/${id}/calendar`} download className={buttonStyles({ variant: "secondary", size: "sm" })}>
+            <CalendarPlus size={14} /> Add to calendar
+          </a>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              navigator.clipboard?.writeText(window.location.href).then(() => push("Link copied.", "success"));
+            }}
+          >
+            <Link2 size={14} /> Copy link
+          </Button>
+        </div>
         <dl className="relative grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl bg-ink/[0.03] p-3.5 ring-1 ring-ink/[0.05]">
             <dt className="mb-1 flex items-center gap-1.5 text-xs text-ink-faint"><CalendarDays size={13} /> When</dt>
@@ -154,7 +169,9 @@ export default function EventDetailPage() {
         )}
       </div>
 
-      <div className="mb-4 mt-10 flex items-center justify-between">
+      <IdeaBoard eventId={id} joined={joined} isOrganizer={!!event.isOrganizer} ended={ended} />
+
+      <div className="mb-4 mt-12 flex items-center justify-between">
         <h2 className="font-display text-lg font-semibold tracking-tight text-ink">All teams ({event.teams.length})</h2>
         {!ended && !onTeam && joined && (
           <Link href={`/teams?event=${id}`} className={buttonStyles({ variant: "secondary", size: "sm" })}>

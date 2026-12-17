@@ -41,7 +41,7 @@ function ConversationRow({
       onClick={onSelect}
       className={cn(
         "flex w-full items-center gap-3 border-b border-ink/[0.04] px-4 py-3 text-left transition-colors hover:bg-ink/[0.03]",
-        active && "bg-ink/[0.05] shadow-[inset_2px_0_0_#4f46e5]"
+        active && "bg-ink/[0.05] shadow-[inset_2px_0_0_rgb(var(--brand))]"
       )}
     >
       <Avatar name={info.title} src={info.other?.avatarUrl} online={info.other ? info.other.isOnline : undefined} size={38} />

@@ -5,6 +5,7 @@ import Link from "next/link";
 import useSWR from "swr";
 import { signOut, useSession } from "next-auth/react";
 import { Page } from "@/components/page-shell";
+import { ThemeSelector } from "@/components/theme";
 import { Badge, Button, Card, Field, PageHeader, PasswordInput, Select, Skeleton, Toggle } from "@/components/ui";
 import { useToast } from "@/components/providers";
 import { api } from "@/lib/api";
@@ -166,6 +167,12 @@ export default function SettingsPage() {
         </Link>
       </Card>
 
+      <Card className="mt-4">
+        <h2 className="text-sm font-medium text-ink">Appearance</h2>
+        <p className="mb-4 mt-1 text-[13px] text-ink-muted">Choose a theme, or follow your device. Press Ctrl K and search &ldquo;theme&rdquo; to switch quickly.</p>
+        <ThemeSelector />
+      </Card>
+
       <Card className="mt-4 divide-y divide-line py-1">
         <h2 className="pb-3 pt-4 text-sm font-medium text-ink">Notifications</h2>
         <Row title="In-app notifications" description="Requests, team activity and messages in your notification bell.">
@@ -201,6 +208,14 @@ export default function SettingsPage() {
       </Card>
 
       <SecurityCard />
+
+      <Card className="mt-4">
+        <h2 className="text-sm font-medium text-ink">Your data</h2>
+        <p className="mb-4 mt-1 text-[13px] text-ink-muted">Download a copy of your profile, skills, teams and event activity as a JSON file.</p>
+        <a href="/api/account/export" download className={buttonStyles({ variant: "secondary", size: "sm" })}>
+          Download my data
+        </a>
+      </Card>
 
       {dirty && (
         <div className="sticky bottom-20 z-10 mt-6 flex items-center justify-between gap-3 rounded-xl border border-line-strong bg-raised px-4 py-3 shadow-pop md:bottom-6">

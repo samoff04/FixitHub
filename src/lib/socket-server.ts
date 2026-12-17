@@ -26,3 +26,8 @@ export function joinUserToConversation(userId: string, conversationId: string) {
 export function removeUserFromConversation(userId: string, conversationId: string) {
   io?.in(`user:${userId}`).socketsLeave(`conversation:${conversationId}`);
 }
+
+export function emitToUsers(userIds: string[], event: string, payload: unknown) {
+  if (!io) return;
+  for (const id of userIds) io.to(`user:${id}`).emit(event, payload);
+}

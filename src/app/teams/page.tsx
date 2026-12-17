@@ -31,8 +31,16 @@ function CreateTeamForm({ presetEvent, onClose }: { presetEvent: string; onClose
   const router = useRouter();
   const { push } = useToast();
   const { data: eventsData } = useSWR(keys.events("", "", true));
-  const [form, setForm] = useState({ name: "", description: "", maxMembers: "4", eventId: presetEvent });
-  const [roles, setRoles] = useState<string[]>([]);
+  const prefill = useSearchParams();
+  const [form, setForm] = useState({
+    name: prefill.get("name")?.slice(0, 60) ?? "",
+    description: prefill.get("desc")?.slice(0, 500) ?? "",
+    maxMembers: "4",
+    eventId: presetEvent,
+  });
+  const [roles, setRoles] = useState<string[]>(() =>
+    (prefill.get("roles") ?? "").split(",").filter((r) => ROLE_OPTIONS.some((o) => o.value === r))
+  );
   const [skillsText, setSkillsText] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,7 +77,7 @@ function CreateTeamForm({ presetEvent, onClose }: { presetEvent: string; onClose
       <form onSubmit={submit} className="space-y-4">
         <h2 className="text-base font-medium text-ink">Create a team</h2>
         {error && (
-          <div role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-700">
+          <div role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">
             {error}
           </div>
         )}
