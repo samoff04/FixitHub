@@ -7,7 +7,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Check, LogOut, MessageSquare, Send, UserMinus, Users, X } from "lucide-react";
 import { Page } from "@/components/page-shell";
-import { Avatar, Badge, Button, Card, EmptyState, ErrorState, Skeleton, Textarea } from "@/components/ui";
+import { Avatar, Badge, Button, Card, RoleChip, EmptyState, ErrorState, Skeleton, Textarea } from "@/components/ui";
 import { CandidateCard, InviteButton } from "@/components/candidate-card";
 import { FitRing, Meter, Reasons, Tabs } from "@/components/motion";
 import { useSocket, useToast } from "@/components/providers";
@@ -133,10 +133,10 @@ export default function TeamDetailPage() {
     <Page size="lg">
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="min-w-0 space-y-4">
-          <Card className="space-y-4">
+          <Card className="space-y-4 p-6 md:p-7">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h1 className="text-xl font-semibold tracking-tight text-ink">{team.name}</h1>
+                <h1 className="font-display text-3xl font-semibold leading-tight tracking-tight text-ink">{team.name}</h1>
                 {team.event && (
                   <Link href={`/events/${team.event.id}`} className="mt-1 inline-block text-sm text-brand-text hover:underline">
                     {team.event.title}
@@ -167,7 +167,7 @@ export default function TeamDetailPage() {
             </div>
 
             {!isMember && team.myRequest?.kind === "INVITE" && (
-              <div className="flex items-center gap-2 rounded-lg border border-brand/30 bg-brand-soft p-3 text-sm text-brand-text">
+              <div className="flex items-center gap-2 rounded-xl bg-brand-soft ring-1 ring-brand/25 p-3 text-sm text-brand-text">
                 You've been invited to this team.
                 <Button size="sm" className="ml-auto" loading={busy === `accept-${team.myRequest.id}`} onClick={() => decide(team.myRequest.id, "accept", "You")}>
                   <Check size={14} /> Accept
@@ -176,7 +176,7 @@ export default function TeamDetailPage() {
             )}
 
             {!isMember && !team.myRequest && (
-              <div className="space-y-2 rounded-lg border border-line bg-raised/50 p-3">
+              <div className="space-y-2 rounded-xl bg-ink/[0.03] p-4 ring-1 ring-ink/[0.07]">
                 {team.fit && (
                   <div className="flex gap-3">
                     <FitRing value={team.fit.score} size={48} label="Your fit" />
@@ -305,15 +305,15 @@ export default function TeamDetailPage() {
           </div>
         </div>
 
-        <aside className="space-y-4">
-          <Card className="space-y-4">
-            <h2 className="text-sm font-medium text-ink">Team coverage</h2>
+        <aside className="space-y-4 lg:sticky lg:top-28 lg:self-start">
+          <Card className="space-y-4 p-5">
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-faint">Team coverage</p>
             {cov?.coverage === null || cov?.coverage === undefined ? (
               <p className="text-sm text-ink-muted">No roles or skills listed yet.</p>
             ) : (
               <>
                 <div className="flex items-end justify-between">
-                  <span className="font-mono text-2xl font-semibold text-ink">{cov.coverage}%</span>
+                  <span className="font-display text-5xl font-semibold leading-none tracking-tight text-ink">{cov.coverage}<span className="text-2xl text-ink-faint">%</span></span>
                   <span className="text-xs text-ink-faint">of needs covered</span>
                 </div>
                 <Meter value={cov.coverage} tone="success" />
@@ -324,7 +324,7 @@ export default function TeamDetailPage() {
                 const gap = cov?.roleGaps.includes(r);
                 return (
                   <div key={r} className="flex items-center justify-between text-sm">
-                    <span className="text-ink-muted">{roleLabel(r)}</span>
+                    <RoleChip role={r} />
                     <Badge tone={gap ? "warning" : "success"}>{gap ? "Open slot" : "Covered"}</Badge>
                   </div>
                 );

@@ -3,32 +3,44 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 html {
-  background-color: #0a0b0f;
+  background-color: #f5f6fa;
+  scroll-behavior: smooth;
 }
 
 body {
-  background-color: #0a0b0f;
-  color: #e8eaf0;
+  background-color: #f5f6fa;
+  color: #0b1020;
+  -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 520px;
+  z-index: -2;
+  pointer-events: none;
+  background: linear-gradient(180deg, #eef0ff 0%, rgba(245, 246, 250, 0) 100%);
 }
 
 ::selection {
-  background: rgba(99, 102, 241, 0.35);
+  background: rgba(79, 70, 229, 0.18);
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #323849 transparent;
+  scrollbar-color: #cbd1e1 transparent;
 }
 *::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 *::-webkit-scrollbar-thumb {
-  background: #323849;
+  background: #cbd1e1;
   border-radius: 8px;
 }
 *::-webkit-scrollbar-track {
@@ -36,7 +48,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid #818cf8;
+  outline: 2px solid #4f46e5;
   outline-offset: 2px;
 }
 input:focus-visible,
@@ -46,42 +58,73 @@ select:focus-visible {
 }
 
 select option {
-  background-color: #171a24;
-  color: #e8eaf0;
+  background-color: #ffffff;
+  color: #0b1020;
 }
 
-/* Stop browsers painting autofilled fields white/yellow */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 textarea:-webkit-autofill {
-  -webkit-text-fill-color: #e8eaf0;
-  caret-color: #e8eaf0;
-  box-shadow: 0 0 0 1000px #171a24 inset;
+  -webkit-text-fill-color: #0b1020;
+  caret-color: #0b1020;
+  box-shadow: 0 0 0 1000px #ffffff inset;
   transition: background-color 9999s ease-in-out 0s;
 }
 
 .bg-grid {
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: 48px 48px;
+    linear-gradient(to right, rgba(11, 16, 32, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(11, 16, 32, 0.04) 1px, transparent 1px);
+  background-size: 56px 56px;
 }
 
-/* Staggered entrance: set style={{ "--i": index }} on children */
 .stagger > * {
-  animation: slideUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--i, 0) * 45ms);
+  animation: slideUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 55ms);
 }
+
+.spot {
+  position: relative;
+  isolation: isolate;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s;
+}
+.spot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(79, 70, 229, 0.55), transparent 65%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+.spot:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 22px 40px -22px rgba(11, 16, 32, 0.3), 0 0 0 1px rgba(11, 16, 32, 0.06);
+}
+.spot:hover::before {
+  opacity: 1;
+}
+.spot > * {
+  position: relative;
+  z-index: 2;
+}
+
 .lift {
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s, box-shadow 0.2s;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s;
 }
 .lift:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.8);
 }
+
 .shimmer {
-  background: linear-gradient(90deg, #171a24 0%, #1f2331 50%, #171a24 100%);
+  background: linear-gradient(90deg, #eceff6 0%, #f7f8fc 50%, #eceff6 100%);
   background-size: 200% 100%;
   animation: shimmer 1.4s linear infinite;
 }
@@ -89,6 +132,10 @@ textarea:-webkit-autofill {
   to {
     background-position: -200% 0;
   }
+}
+
+.live-dot {
+  animation: pulseDot 1.8s ease-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

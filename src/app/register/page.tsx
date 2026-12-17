@@ -11,7 +11,7 @@ import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 const strengthLabels = ["Too short", "Weak", "Fair", "Good", "Strong"];
-const strengthColors = ["bg-rose-500", "bg-rose-500", "bg-amber-400", "bg-emerald-400", "bg-emerald-400"];
+const strengthColors = ["bg-rose-500", "bg-rose-500", "bg-amber-400", "bg-signal", "bg-signal"];
 
 function passwordScore(password: string) {
   if (password.length < 8) return 0;
@@ -119,7 +119,7 @@ export default function RegisterPage() {
     >
       <form onSubmit={submit} className="space-y-4" noValidate={false}>
         {formError && (
-          <div role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+          <div role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-700">
             {formError}
           </div>
         )}

@@ -3,11 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Check, Clock, UserPlus } from "lucide-react";
-import { Avatar, Badge, Button } from "./ui";
+import { Avatar, Badge, Button, RoleChip } from "./ui";
 import { FitRing, Reasons } from "./motion";
 import { useToast } from "./providers";
 import { api } from "@/lib/api";
-import { availabilityLabel, matchLabel, roleLabel } from "@/lib/constants";
+import { availabilityLabel, matchLabel } from "@/lib/constants";
 import type { ApiUser } from "@/types";
 
 export function UserCard({ user }: { user: ApiUser }) {
@@ -33,16 +33,16 @@ export function UserCard({ user }: { user: ApiUser }) {
   }
 
   return (
-    <div className="lift flex h-full flex-col gap-4 rounded-xl border border-line bg-surface p-5 hover:border-line-strong">
+    <div className="spot flex h-full flex-col gap-4 rounded-2xl bg-surface p-5 shadow-card ring-1 ring-ink/[0.07]">
       <div className="flex items-start justify-between gap-3">
         <Link href={`/profile/${user.id}`} className="flex min-w-0 items-center gap-3">
-          <Avatar name={user.name} src={user.avatarUrl} online={user.isOnline} />
+          <Avatar name={user.name} src={user.avatarUrl} online={user.isOnline} size={44} />
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-ink">{user.name}</p>
+            <p className="truncate font-display text-[15px] font-semibold tracking-tight text-ink">{user.name}</p>
             <p className="truncate text-xs text-ink-faint">@{user.username}</p>
           </div>
         </Link>
-        {typeof user.matchScore === "number" && user.matchScore > 0 && <FitRing value={user.matchScore} size={40} label={match?.label ?? "Match"} />}
+        {typeof user.matchScore === "number" && user.matchScore > 0 && <FitRing value={user.matchScore} size={44} label={match?.label ?? "Match"} />}
       </div>
 
       {user.bio ? (
@@ -52,10 +52,14 @@ export function UserCard({ user }: { user: ApiUser }) {
       )}
 
       {user.roles.length > 0 && (
-        <p className="text-xs text-ink-faint">
-          {user.roles.map(roleLabel).join(" · ")}
-          {user.availability?.length ? ` · ${user.availability.map(availabilityLabel).slice(0, 1).join("")}` : ""}
-        </p>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {user.roles.slice(0, 3).map((r: string) => (
+            <RoleChip key={r} role={r} />
+          ))}
+          {user.availability?.length ? (
+            <span className="text-xs text-ink-faint">{user.availability.map(availabilityLabel).slice(0, 1).join("")}</span>
+          ) : null}
+        </div>
       )}
       <Reasons items={user.matchReasons ?? []} max={2} />
 
@@ -80,7 +84,7 @@ export function UserCard({ user }: { user: ApiUser }) {
             <Clock size={14} /> Request sent
           </Button>
         ) : (
-          <Button size="sm" className="w-full" loading={loading} onClick={connect}>
+          <Button variant="accent" size="sm" className="w-full" loading={loading} onClick={connect}>
             <UserPlus size={14} /> Connect
           </Button>
         )}

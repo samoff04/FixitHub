@@ -69,7 +69,7 @@ function CreateTeamForm({ presetEvent, onClose }: { presetEvent: string; onClose
       <form onSubmit={submit} className="space-y-4">
         <h2 className="text-base font-medium text-ink">Create a team</h2>
         {error && (
-          <div role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+          <div role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-700">
             {error}
           </div>
         )}
@@ -139,7 +139,7 @@ function CreateTeamForm({ presetEvent, onClose }: { presetEvent: string; onClose
 export default function TeamsPage() {
   const searchParams = useSearchParams();
   const presetEvent = searchParams.get("event") ?? "";
-  const [creating, setCreating] = useState(!!presetEvent);
+  const [creating, setCreating] = useState(!!presetEvent || searchParams.get("new") === "1");
   const [q, setQ] = useState("");
   const [view, setView] = useState<"all" | "open" | "mine">("all");
   const debounced = useDebounce(q.trim(), 300);

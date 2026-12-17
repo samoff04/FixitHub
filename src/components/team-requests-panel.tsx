@@ -10,7 +10,6 @@ import { api } from "@/lib/api";
 import { keys } from "@/lib/keys";
 import { timeAgo } from "@/lib/utils";
 
-/** Team invites I can accept + applications to teams I lead. Renders nothing when empty (unless `always`). */
 export function TeamRequestsPanel({ always = false }: { always?: boolean }) {
   const { data, mutate } = useSWR(keys.teamRequests);
   const { push } = useToast();
@@ -40,13 +39,13 @@ export function TeamRequestsPanel({ always = false }: { always?: boolean }) {
   ];
 
   return (
-    <Card className="p-0">
-      <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-        <h2 className="text-sm font-medium text-ink">Team requests</h2>
+    <Card className="h-fit min-w-0 overflow-hidden p-0">
+      <div className="flex items-center justify-between border-b border-ink/[0.07] px-5 py-4">
+        <h2 className="font-display text-[15px] font-semibold tracking-tight text-ink">Team requests</h2>
         <Badge tone="brand">{rows.length}</Badge>
       </div>
       {rows.length === 0 && <p className="px-5 py-6 text-sm text-ink-muted">Nothing waiting on you.</p>}
-      <ul className="stagger divide-y divide-line">
+      <ul className="stagger divide-y divide-ink/[0.05]">
         {rows.map(({ r, type }, i) => (
           <li key={r.id} style={{ ["--i" as any]: i }} className="flex items-center gap-3 px-5 py-3.5">
             {type === "application" ? <Avatar name={r.user.name} src={r.user.avatarUrl} size={36} /> : <Avatar name={r.team.name} size={36} />}

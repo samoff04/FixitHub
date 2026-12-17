@@ -1,12 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { JetBrains_Mono, Manrope } from "next/font/google";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { Providers } from "@/components/providers";
 import { Navbar } from "@/components/navbar";
+import { CommandPalette } from "@/components/command-palette";
+import { SpotlightEffect } from "@/components/spotlight-effect";
 import "./globals.css";
 
-const sans = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+const sans = Manrope({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 
 export const metadata: Metadata = {
@@ -21,21 +23,21 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a0b0f",
-  colorScheme: "dark",
+  themeColor: "#F5F6FA",
+  colorScheme: "light",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  // Resolving the session on the server means the navbar renders with the
-  // right user on first paint instead of popping in after a client fetch.
   const session = await getServerSession(authOptions);
 
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable}`}>
-      <body className="min-h-screen bg-base font-sans text-ink antialiased">
+      <body className="min-h-screen bg-canvas font-sans text-ink antialiased">
         <Providers session={session}>
           <Navbar />
           {children}
+          <CommandPalette />
+          <SpotlightEffect />
         </Providers>
       </body>
     </html>

@@ -26,7 +26,6 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Warm up the auth route so the first sign-in doesn't pay for it.
   useEffect(() => {
     fetch("/api/auth/csrf").catch(() => {});
   }, []);
@@ -70,7 +69,7 @@ export default function LoginPage() {
     >
       <form onSubmit={submit} className="space-y-4">
         {error && (
-          <div role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+          <div role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-700">
             {error}
           </div>
         )}

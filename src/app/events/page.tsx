@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import useSWR from "swr";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarDays, Plus } from "lucide-react";
 import { Page } from "@/components/page-shell";
 import {
@@ -82,7 +82,7 @@ function CreateEventForm({ onClose }: { onClose: () => void }) {
       <form onSubmit={submit} className="space-y-4">
         <h2 className="text-base font-medium text-ink">Create an event</h2>
         {error && (
-          <div role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+          <div role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-700">
             {error}
           </div>
         )}
@@ -164,7 +164,8 @@ function CreateEventForm({ onClose }: { onClose: () => void }) {
 }
 
 export default function EventsPage() {
-  const [creating, setCreating] = useState(false);
+  const searchParams = useSearchParams();
+  const [creating, setCreating] = useState(searchParams.get("new") === "1");
   const [q, setQ] = useState("");
   const [type, setType] = useState("");
   const [scope, setScope] = useState<"upcoming" | "all">("upcoming");

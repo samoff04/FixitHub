@@ -9,6 +9,7 @@ A platform for college students to find teammates for hackathons and projects, m
 ![alt text](docs/image.png)
 ![alt text](docs/image-1.png)
 ![alt text](docs/image-2.png)
+![alt text](docs/image-3.png)
 
 ## What it does
 

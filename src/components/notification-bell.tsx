@@ -48,7 +48,7 @@ export function NotificationBell() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
-        className="relative flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-raised hover:text-ink"
+        className="relative flex h-9 w-9 items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-ink/[0.07] hover:text-ink"
       >
         <Bell size={18} />
         {unreadCount > 0 && (
@@ -59,7 +59,7 @@ export function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] animate-pop overflow-hidden rounded-xl border border-line bg-surface shadow-pop">
+        <div className="absolute right-0 z-50 mt-3 w-[22rem] max-w-[calc(100vw-2rem)] animate-pop overflow-hidden rounded-2xl bg-white shadow-pop">
           <div className="flex items-center justify-between px-4 py-3">
             <p className="text-sm font-medium text-ink">Notifications</p>
             {unreadCount > 0 && (
@@ -69,7 +69,7 @@ export function NotificationBell() {
             )}
           </div>
 
-          <div className="max-h-96 overflow-y-auto border-t border-line">
+          <div className="max-h-96 overflow-y-auto border-t border-ink/[0.08]">
             {notifications.length === 0 ? (
               <p className="px-4 py-10 text-center text-sm text-ink-muted">You're all caught up.</p>
             ) : (
@@ -79,11 +79,11 @@ export function NotificationBell() {
                   href={n.link ?? "/notifications"}
                   onClick={() => markRead(n.id, n.isRead)}
                   className={cn(
-                    "flex gap-3 border-b border-line px-4 py-3 transition-colors last:border-b-0 hover:bg-raised",
+                    "flex gap-3 border-b border-ink/[0.05] px-4 py-3 transition-colors last:border-b-0 hover:bg-ink/[0.04]",
                     !n.isRead && "bg-brand-soft/40"
                   )}
                 >
-                  <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-line bg-raised text-ink-muted">
+                  <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink/[0.07] text-ink-muted">
                     <NotificationIcon type={n.type} size={14} />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -100,7 +100,7 @@ export function NotificationBell() {
           <Link
             href="/notifications"
             onClick={() => setOpen(false)}
-            className="block border-t border-line px-4 py-2.5 text-center text-[13px] text-ink-muted transition-colors hover:text-ink"
+            className="block border-t border-ink/[0.08] px-4 py-2.5 text-center text-[13px] text-ink-muted transition-colors hover:text-ink"
           >
             View all notifications
           </Link>

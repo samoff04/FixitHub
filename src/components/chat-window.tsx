@@ -53,7 +53,6 @@ export function ChatWindow({
   const onReadRef = useRef(onRead);
   onReadRef.current = onRead;
 
-  // Load the latest page of messages whenever the conversation changes.
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -81,7 +80,6 @@ export function ChatWindow({
     };
   }, [conversationId, push]);
 
-  // Realtime: join the room (and re-join after a reconnect), listen for messages and typing.
   useEffect(() => {
     if (!socket) return;
 
@@ -122,8 +120,6 @@ export function ChatWindow({
     };
   }, []);
 
-  // Keep the view pinned to the bottom unless the reader scrolled up, and keep
-  // position steady when older messages are prepended.
   useEffect(() => {
     const el = scrollerRef.current;
     if (!el) return;
@@ -256,14 +252,14 @@ export function ChatWindow({
                   <div
                     className={cn(
                       "max-w-[78%] rounded-2xl px-3.5 py-2 text-sm",
-                      mine ? "rounded-br-md bg-brand text-white" : "rounded-bl-md border border-line bg-raised text-ink"
+                      mine ? "rounded-br-md bg-brand text-white" : "rounded-bl-md bg-raised text-ink ring-1 ring-inset ring-ink/[0.07]"
                     )}
                   >
                     {!mine && isGroup && !grouped && (
                       <p className="mb-0.5 text-xs font-medium text-brand-text">{m.sender.name}</p>
                     )}
                     <p className="whitespace-pre-wrap break-words">{m.content}</p>
-                    <span className={cn("mt-1 block text-right text-[10px]", mine ? "text-white/70" : "text-ink-faint")}>
+                    <span className={cn("mt-1 block text-right text-[10px]", mine ? "text-white/75" : "text-ink-faint")}>
                       {formatTime(m.createdAt)}
                     </span>
                   </div>
@@ -303,7 +299,7 @@ export function ChatWindow({
             type="submit"
             disabled={!text.trim() || sending}
             aria-label="Send message"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ArrowUp size={18} />
           </button>

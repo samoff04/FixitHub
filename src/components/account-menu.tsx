@@ -8,7 +8,7 @@ import { Avatar } from "./ui";
 import { cn } from "@/lib/utils";
 
 const itemClass =
-  "flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm text-ink-muted transition-colors hover:bg-raised hover:text-ink";
+  "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-ink-muted transition-colors hover:bg-ink/[0.07] hover:text-ink";
 
 export function AccountMenu() {
   const { data: session } = useSession();
@@ -45,8 +45,8 @@ export function AccountMenu() {
         aria-expanded={open}
         aria-label="Account menu"
         className={cn(
-          "ml-1 flex h-9 w-9 items-center justify-center rounded-full transition-shadow hover:ring-2 hover:ring-line-strong",
-          open && "ring-2 ring-line-strong"
+          "ml-1 flex h-9 w-9 items-center justify-center rounded-full transition-shadow hover:ring-2 hover:ring-ink/15",
+          open && "ring-2 ring-ink/15"
         )}
       >
         <Avatar name={name} src={user.image} size={28} />
@@ -55,7 +55,7 @@ export function AccountMenu() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-50 mt-2 w-64 animate-pop rounded-xl border border-line bg-surface p-1.5 shadow-pop"
+          className="absolute right-0 z-50 mt-3 w-64 animate-pop rounded-2xl bg-white p-1.5 shadow-pop"
         >
           <div className="flex items-center gap-3 px-3 py-2.5">
             <Avatar name={name} src={user.image} size={36} />
@@ -65,7 +65,7 @@ export function AccountMenu() {
             </div>
           </div>
 
-          <div className="my-1 h-px bg-line" />
+          <div className="my-1 h-px bg-ink/[0.08]" />
 
           <Link href="/profile/me" role="menuitem" onClick={() => setOpen(false)} className={itemClass}>
             <User size={16} /> Your profile
@@ -82,13 +82,13 @@ export function AccountMenu() {
             </Link>
           )}
 
-          <div className="my-1 h-px bg-line" />
+          <div className="my-1 h-px bg-ink/[0.08]" />
 
           <button
             type="button"
             role="menuitem"
             onClick={() => signOut({ callbackUrl: "/" })}
-            className={cn(itemClass, "hover:bg-rose-500/10 hover:text-rose-300")}
+            className={cn(itemClass, "hover:bg-rose-500/10 hover:text-rose-700")}
           >
             <LogOut size={16} /> Sign out
           </button>

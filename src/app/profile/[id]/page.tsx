@@ -17,6 +17,7 @@ import {
   Select,
   Skeleton,
   Textarea,
+  RoleChip,
 } from "@/components/ui";
 import { useToast } from "@/components/providers";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -82,7 +83,6 @@ export default function ProfilePage() {
     setEditing(true);
   }
 
-  // New accounts land here with ?welcome=1 and go straight into editing.
   useEffect(() => {
     if (welcome && isSelf && !welcomed.current) {
       welcomed.current = true;
@@ -264,13 +264,13 @@ export default function ProfilePage() {
               </div>
             ) : (
               <>
-                <h1 className="text-xl font-semibold tracking-tight text-ink">{user.name}</h1>
+                <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">{user.name}</h1>
                 <p className="mt-0.5 text-sm text-ink-faint">
                   @{user.username}
                   {user.college ? ` · ${user.college}` : ""}
                 </p>
                 <p className="mt-3 text-sm leading-relaxed text-ink-muted">{user.bio || "No bio yet."}</p>
-                <p className="mt-3 text-xs text-ink-faint">Joined {formatDate(user.createdAt)}</p>
+                <p className="mt-3 text-xs text-ink-faint">{user.createdAt ? `Joined ${formatDate(user.createdAt)}` : ""}</p>
               </>
             )}
           </div>
@@ -436,9 +436,7 @@ export default function ProfilePage() {
               <p className="text-sm text-ink-faint">No roles selected.</p>
             ) : (
               user.roles.map((role: string) => (
-                <Badge key={role} tone="brand">
-                  {roleLabel(role)}
-                </Badge>
+                <RoleChip key={role} role={role} />
               ))
             )}
           </div>

@@ -89,7 +89,7 @@ export default function NotificationsPage() {
                   type="button"
                   onClick={() => remove(n.id)}
                   aria-label="Delete notification"
-                  className="mt-1 text-ink-faint transition-colors hover:text-rose-300"
+                  className="mt-1 text-ink-faint transition-colors hover:text-rose-700"
                 >
                   <Trash2 size={15} />
                 </button>

@@ -65,3 +65,17 @@ export function matchLabel(score: number): { label: string; tone: "success" | "b
   if (score > 0) return { label: "Some overlap", tone: "neutral" };
   return null;
 }
+const roleTones: Record<string, { chip: string; dot: string }> = {
+  frontend: { chip: "bg-[#E8F0FF] text-[#1D4ED8]", dot: "bg-[#2563EB]" },
+  backend: { chip: "bg-[#E3F6EC] text-[#047857]", dot: "bg-[#10B981]" },
+  designer: { chip: "bg-[#FDE8F1] text-[#BE185D]", dot: "bg-[#EC4899]" },
+  ml: { chip: "bg-[#EFE8FF] text-[#6D28D9]", dot: "bg-[#8B5CF6]" },
+  pm: { chip: "bg-[#FFF1D6] text-[#B45309]", dot: "bg-[#F59E0B]" },
+  mobile: { chip: "bg-[#FFE9DD] text-[#C2410C]", dot: "bg-[#F97316]" },
+  devops: { chip: "bg-[#DFF4F8] text-[#0E7490]", dot: "bg-[#06B6D4]" },
+  data: { chip: "bg-[#E6F0D9] text-[#3F6212]", dot: "bg-[#84CC16]" },
+};
+
+export function roleTone(value: string) {
+  return roleTones[value] ?? { chip: "bg-raised text-ink-muted", dot: "bg-ink-faint" };
+}

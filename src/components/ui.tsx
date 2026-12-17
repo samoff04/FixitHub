@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useState } from "react";
+import { forwardRef, useEffect, useRef, useState } from "react";
 import type {
   ButtonHTMLAttributes,
   HTMLAttributes,
@@ -14,34 +14,77 @@ import type { LucideIcon } from "lucide-react";
 import { buttonStyles } from "@/lib/button-styles";
 import type { ButtonSize, ButtonVariant } from "@/lib/button-styles";
 import { cn, initials } from "@/lib/utils";
+import { roleLabel, roleTone } from "@/lib/constants";
 
-/* ---------- Surfaces ---------- */
 
-export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-xl border border-line bg-surface p-5", className)} {...props} />;
+export function Card({
+  className,
+  interactive,
+  ...props
+}: HTMLAttributes<HTMLDivElement> & { interactive?: boolean }) {
+  return (
+    <div
+      className={cn(
+        "rounded-2xl bg-surface p-5 shadow-card ring-1 ring-ink/[0.07]",
+        interactive && "spot",
+        className
+      )}
+      {...props}
+    />
+  );
+}
+
+export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <p className={cn("text-[11px] font-medium uppercase tracking-[0.14em] text-ink-faint", className)}>{children}</p>
+  );
+}
+
+export function SectionTitle({
+  title,
+  action,
+  count,
+}: {
+  title: string;
+  action?: ReactNode;
+  count?: number;
+}) {
+  return (
+    <div className="mb-4 flex items-center justify-between">
+      <h2 className="flex items-center gap-2 font-display text-lg font-semibold tracking-tight text-ink">
+        {title}
+        {typeof count === "number" && (
+          <span className="rounded-full bg-ink/[0.07] px-2 py-0.5 font-sans text-xs font-medium text-ink-muted">{count}</span>
+        )}
+      </h2>
+      {action}
+    </div>
+  );
 }
 
 export function PageHeader({
   title,
   description,
   actions,
+  eyebrow,
 }: {
   title: string;
   description?: string;
   actions?: ReactNode;
+  eyebrow?: string;
 }) {
   return (
-    <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-10 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">{title}</h1>
-        {description && <p className="mt-1 text-sm text-ink-muted">{description}</p>}
+        {eyebrow && <Eyebrow className="mb-3">{eyebrow}</Eyebrow>}
+        <h1 className="font-display text-[2rem] font-semibold leading-[1.1] tracking-[-0.02em] text-ink md:text-[2.5rem]">{title}</h1>
+        {description && <p className="mt-2.5 max-w-xl text-[15px] leading-relaxed text-ink-muted">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </div>
   );
 }
 
-/* ---------- Buttons ---------- */
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
@@ -67,16 +110,15 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   );
 });
 
-/* ---------- Form controls ---------- */
 
 const fieldBase =
-  "w-full rounded-lg border border-line bg-raised px-3 text-sm text-ink placeholder:text-ink-faint transition-colors hover:border-line-strong focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 disabled:cursor-not-allowed disabled:opacity-60";
+  "w-full rounded-xl bg-raised px-3.5 text-sm text-ink ring-1 ring-inset ring-ink/[0.08] placeholder:text-ink-faint transition-all hover:ring-ink/[0.14] focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand/70 disabled:cursor-not-allowed disabled:opacity-60";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input(
   { className, ...props },
   ref
 ) {
-  return <input ref={ref} className={cn(fieldBase, "h-10", className)} {...props} />;
+  return <input ref={ref} className={cn(fieldBase, "h-11", className)} {...props} />;
 });
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(
@@ -91,7 +133,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
 ) {
   return (
     <div className="relative">
-      <select ref={ref} className={cn(fieldBase, "h-10 appearance-none pr-9", className)} {...props}>
+      <select ref={ref} className={cn(fieldBase, "h-11 appearance-none pr-9", className)} {...props}>
         {children}
       </select>
       <ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-faint" />
@@ -114,7 +156,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(fu
         <input
           ref={ref}
           type={visible ? "text" : "password"}
-          className={cn(fieldBase, "h-10 pr-11", className)}
+          className={cn(fieldBase, "h-11 pr-11", className)}
           onKeyUp={(e) => {
             setCapsLock(e.getModifierState("CapsLock"));
             onKeyUp?.(e);
@@ -135,7 +177,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(fu
           {visible ? <EyeOff size={16} /> : <Eye size={16} />}
         </button>
       </div>
-      {capsLock && <p className="mt-1.5 text-xs text-amber-400">Caps Lock is on.</p>}
+      {capsLock && <p className="mt-1.5 text-xs text-amber-600">Caps Lock is on.</p>}
     </div>
   );
 });
@@ -143,8 +185,8 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(fu
 export function SearchInput({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return (
     <div className={cn("relative", className)}>
-      <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint" />
-      <input type="text" className={cn(fieldBase, "h-10 pl-9")} {...props} />
+      <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint" />
+      <input type="text" className={cn(fieldBase, "h-11 pl-10")} {...props} />
     </div>
   );
 }
@@ -169,7 +211,7 @@ export function Field({
       </label>
       {children}
       {error ? (
-        <p className="mt-1.5 text-xs text-rose-400">{error}</p>
+        <p className="mt-1.5 text-xs text-rose-600">{error}</p>
       ) : hint ? (
         <p className="mt-1.5 text-xs text-ink-faint">{hint}</p>
       ) : null}
@@ -197,14 +239,14 @@ export function Toggle({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
-        "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+        "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-50",
         checked ? "bg-brand" : "bg-line-strong"
       )}
     >
       <span
         className={cn(
-          "block h-4 w-4 rounded-full bg-white transition-transform",
-          checked ? "translate-x-[18px]" : "translate-x-0.5"
+          "block h-[18px] w-[18px] rounded-full bg-white shadow transition-transform duration-300 ease-out",
+          checked ? "translate-x-[23px]" : "translate-x-[3px]"
         )}
       />
     </button>
@@ -222,18 +264,35 @@ export function Segmented<T extends string>({
   onChange: (value: T) => void;
   className?: string;
 }) {
+  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
+  useEffect(() => {
+    const el = refs.current[value];
+    if (el) setPill({ left: el.offsetLeft, width: el.offsetWidth });
+  }, [value, options.length]);
+
   return (
-    <div role="tablist" className={cn("inline-flex rounded-lg border border-line bg-surface p-0.5", className)}>
+    <div role="tablist" className={cn("relative inline-flex rounded-xl bg-surface p-1 ring-1 ring-inset ring-ink/[0.08]", className)}>
+      {pill && (
+        <span
+          aria-hidden="true"
+          className="absolute bottom-1 top-1 rounded-lg bg-raised shadow ring-1 ring-inset ring-ink/[0.09] transition-all duration-300 ease-out"
+          style={{ left: pill.left, width: pill.width }}
+        />
+      )}
       {options.map((option) => (
         <button
           key={option.value}
+          ref={(el) => {
+            refs.current[option.value] = el;
+          }}
           type="button"
           role="tab"
           aria-selected={value === option.value}
           onClick={() => onChange(option.value)}
           className={cn(
-            "h-7 rounded-md px-3 text-[13px] font-medium transition-colors",
-            value === option.value ? "bg-raised text-ink" : "text-ink-muted hover:text-ink"
+            "relative z-10 h-7 rounded-lg px-3.5 text-[13px] font-medium transition-colors",
+            value === option.value ? "text-ink" : "text-ink-muted hover:text-ink"
           )}
         >
           {option.label}
@@ -243,16 +302,15 @@ export function Segmented<T extends string>({
   );
 }
 
-/* ---------- Small elements ---------- */
 
 type BadgeTone = "neutral" | "brand" | "success" | "warning" | "danger";
 
 const badgeTones: Record<BadgeTone, string> = {
-  neutral: "border-line bg-raised text-ink-muted",
-  brand: "border-brand/30 bg-brand-soft text-brand-text",
-  success: "border-emerald-500/25 bg-emerald-500/10 text-emerald-300",
-  warning: "border-amber-500/25 bg-amber-500/10 text-amber-300",
-  danger: "border-rose-500/25 bg-rose-500/10 text-rose-300",
+  neutral: "bg-ink/[0.05] text-ink-muted ring-ink/[0.08]",
+  brand: "bg-brand-soft text-brand-text ring-brand/25",
+  success: "bg-signal-soft text-emerald-700 ring-emerald-500/25",
+  warning: "bg-amber-50 text-amber-700 ring-amber-200",
+  danger: "bg-rose-50 text-rose-700 ring-rose-200",
 };
 
 export function Badge({
@@ -267,12 +325,21 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium",
+        "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset",
         badgeTones[tone],
         className
       )}
     >
       {children}
+    </span>
+  );
+}
+
+export function RoleChip({ role, className }: { role: string; className?: string }) {
+  const tone = roleTone(role);
+  return (
+    <span className={cn("inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold", tone.chip, className)}>
+      {roleLabel(role)}
     </span>
   );
 }
@@ -294,10 +361,10 @@ export function Chip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+        "rounded-full px-3.5 py-1.5 text-xs font-medium ring-1 ring-inset transition-all duration-200",
         active
-          ? "border-brand/50 bg-brand-soft text-brand-text"
-          : "border-line text-ink-muted hover:border-line-strong hover:text-ink",
+          ? "bg-brand-soft text-brand-text ring-brand/50"
+          : "text-ink-muted ring-ink/[0.09] hover:text-ink hover:ring-ink/[0.16]",
         className
       )}
     >
@@ -307,12 +374,12 @@ export function Chip({
 }
 
 const avatarPalette = [
-  ["#312e81", "#c7d2fe"],
-  ["#164e63", "#a5f3fc"],
-  ["#064e3b", "#a7f3d0"],
-  ["#78350f", "#fde68a"],
-  ["#881337", "#fecdd3"],
-  ["#4c1d95", "#ddd6fe"],
+  ["#E8F0FF", "#1D4ED8"],
+  ["#E3F6EC", "#047857"],
+  ["#FFF1D6", "#B45309"],
+  ["#FDE8F1", "#BE185D"],
+  ["#EFE8FF", "#6D28D9"],
+  ["#E0F4F8", "#0E7490"],
 ];
 
 function hashName(name: string) {
@@ -352,7 +419,7 @@ export function Avatar({
       {online !== undefined && (
         <span
           title={online ? "Online" : "Offline"}
-          className={cn("absolute bottom-0 right-0 rounded-full ring-2 ring-surface", online ? "bg-emerald-400" : "bg-ink-faint")}
+          className={cn("absolute bottom-0 right-0 rounded-full ring-2 ring-surface", online ? "bg-signal" : "bg-ink-faint")}
           style={{ width: dot, height: dot }}
         />
       )}
@@ -361,7 +428,7 @@ export function Avatar({
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-lg bg-raised", className)} />;
+  return <div className={cn("shimmer rounded-xl", className)} />;
 }
 
 export function EmptyState({
@@ -380,14 +447,14 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-xl border border-dashed border-line px-6 py-14 text-center",
+        "flex flex-col items-center justify-center rounded-2xl border border-dashed border-ink/[0.10] px-6 py-16 text-center",
         className
       )}
     >
-      <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-raised text-ink-muted">
-        <Icon size={18} />
+      <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-raised text-ink-muted shadow-card ring-1 ring-ink/[0.08]">
+        <Icon size={20} />
       </div>
-      <p className="text-sm font-medium text-ink">{title}</p>
+      <p className="font-display text-base font-semibold tracking-tight text-ink">{title}</p>
       {description && <p className="mt-1 max-w-sm text-sm text-ink-muted">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
@@ -396,8 +463,8 @@ export function EmptyState({
 
 export function ErrorState({ message, onRetry }: { message?: string; onRetry?: () => void }) {
   return (
-    <div role="alert" className="rounded-xl border border-rose-500/25 bg-rose-500/5 px-6 py-8 text-center">
-      <p className="text-sm text-rose-300">{message ?? "We couldn't load this. Check your connection and try again."}</p>
+    <div role="alert" className="rounded-2xl border border-rose-500/25 bg-rose-500/5 px-6 py-8 text-center">
+      <p className="text-sm text-rose-700">{message ?? "We couldn't load this. Check your connection and try again."}</p>
       {onRetry && (
         <Button variant="secondary" size="sm" className="mt-4" onClick={onRetry}>
           Try again

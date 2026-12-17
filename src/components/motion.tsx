@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
-/** Animated circular score. The stroke draws itself on mount. */
 export function FitRing({
   value,
   size = 44,
@@ -21,7 +20,7 @@ export function FitRing({
   const r = (size - stroke) / 2;
   const circ = 2 * Math.PI * r;
   const off = circ * (1 - v / 100);
-  const color = v >= 65 ? "#34d399" : v >= 40 ? "#818cf8" : "#687085";
+  const color = v >= 65 ? "#10B981" : v >= 40 ? "#4f46e5" : "#98A1B8";
   return (
     <div
       className={cn("relative shrink-0", className)}
@@ -30,7 +29,7 @@ export function FitRing({
       aria-label={`${label ?? "Fit"} ${v} out of 100`}
     >
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#232736" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#E3E6EF" strokeWidth={stroke} />
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -54,7 +53,6 @@ export function FitRing({
   );
 }
 
-/** Counts up from 0 once. Respects reduced motion. */
 export function CountUp({ value, duration = 700 }: { value: number; duration?: number }) {
   const [n, setN] = useState(0);
   const raf = useRef<number>();
@@ -77,19 +75,17 @@ export function CountUp({ value, duration = 700 }: { value: number; duration?: n
   return <>{n}</>;
 }
 
-/** Thin horizontal meter that grows in. */
 export function Meter({ value, tone = "brand", className }: { value: number; tone?: "brand" | "success"; className?: string }) {
   return (
-    <div className={cn("h-1.5 w-full overflow-hidden rounded-full bg-line", className)}>
+    <div className={cn("h-1 w-full overflow-hidden rounded-full bg-ink/[0.08]", className)}>
       <div
-        className={cn("h-full origin-left animate-grow rounded-full", tone === "success" ? "bg-emerald-400" : "bg-brand")}
+        className={cn("h-full origin-left animate-grow rounded-full", tone === "success" ? "bg-signal" : "bg-brand")}
         style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
       />
     </div>
   );
 }
 
-/** Tab strip with a sliding underline. */
 export function Tabs<T extends string>({
   tabs,
   value,
@@ -126,13 +122,13 @@ export function Tabs<T extends string>({
         >
           {t.label}
           {typeof t.count === "number" && t.count > 0 && (
-            <span className="rounded-full bg-brand-soft px-1.5 text-[11px] text-brand-text">{t.count}</span>
+            <span className="rounded-full bg-brand-soft px-1.5 font-mono text-[11px] text-brand-text">{t.count}</span>
           )}
         </button>
       ))}
       <span
         aria-hidden="true"
-        className="absolute -bottom-px h-0.5 rounded-full bg-brand transition-all duration-300 ease-out"
+        className="absolute -bottom-px h-0.5 rounded-full bg-brand shadow-[0_0_12px_rgba(77,159,255,0.8)] transition-all duration-300 ease-out"
         style={{ left: bar.left, width: bar.width }}
       />
     </div>
@@ -145,7 +141,7 @@ export function Reasons({ items, max = 3 }: { items: string[]; max?: number }) {
     <ul className="space-y-1">
       {items.slice(0, max).map((r) => (
         <li key={r} className="flex gap-2 text-xs text-ink-muted">
-          <span className="mt-[5px] h-1 w-1 shrink-0 rounded-full bg-brand" />
+          <span className="mt-[6px] h-1 w-1 shrink-0 rounded-full bg-brand" />
           {r}
         </li>
       ))}

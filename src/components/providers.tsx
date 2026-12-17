@@ -17,8 +17,8 @@ const ToastContext = createContext<ToastContextType>({ push: () => {} });
 export const useToast = () => useContext(ToastContext);
 
 const toastIcons = {
-  success: <CheckCircle2 size={16} className="text-emerald-400" />,
-  error: <XCircle size={16} className="text-rose-400" />,
+  success: <CheckCircle2 size={16} className="text-signal" />,
+  error: <XCircle size={16} className="text-rose-600" />,
   info: <Info size={16} className="text-brand-text" />,
 };
 
@@ -77,7 +77,7 @@ function ToastProvider({ children }: { children: ReactNode }) {
             <span
               aria-hidden="true"
               className={`absolute inset-x-0 bottom-0 h-[2px] origin-left animate-toastbar ${
-                t.variant === "success" ? "bg-emerald-400/70" : t.variant === "error" ? "bg-rose-400/70" : "bg-brand/70"
+                t.variant === "success" ? "bg-signal/70" : t.variant === "error" ? "bg-rose-400/70" : "bg-brand/70"
               }`}
             />
           </div>

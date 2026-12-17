@@ -3,10 +3,11 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { preload } from "swr";
 import useSWR from "swr";
-import { CalendarDays, Compass, LayoutDashboard, MessageSquare, Network, Users } from "lucide-react";
+import { CalendarDays, Compass, LayoutDashboard, MessageSquare, Network, Search, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { NotificationBell } from "./notification-bell";
 import { AccountMenu } from "./account-menu";
@@ -43,8 +44,6 @@ const APP_ROUTES = [
   "/admin",
 ];
 
-// Start loading a section's data as soon as someone hovers or touches its link,
-// so the page has data by the time it renders. Throttled per key.
 const warmedAt = new Map<string, number>();
 
 function warm(list: string[]) {
@@ -66,36 +65,66 @@ export function Navbar() {
   const pending: number = (reqs?.invites?.length ?? 0) + (reqs?.applications?.length ?? 0) + (conns?.incoming?.length ?? 0);
   const badgeFor = (href: string) => (href === "/messages" ? unread : href === "/network" ? pending : 0);
 
+  const refs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const activeHref = links.find((l) => isActive(l.href))?.href;
+
+  useEffect(() => {
+    const measure = () => {
+      const el = activeHref ? refs.current[activeHref] : null;
+      setPill(el ? { left: el.offsetLeft, width: el.offsetWidth } : null);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    document.fonts?.ready.then(measure).catch(() => {});
+    const t = window.setTimeout(measure, 400);
+    return () => {
+      window.removeEventListener("resize", measure);
+      window.clearTimeout(t);
+    };
+  }, [activeHref, unread, pending]);
+
   const inApp = APP_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
   if (!inApp || status === "unauthenticated") return null;
 
-  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const openPalette = () => window.dispatchEvent(new Event("fixithub:palette"));
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-line bg-base/90 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
-          <Link href="/dashboard" className="flex items-center gap-2.5" aria-label="FixitHub dashboard">
-            <Image src="/logo.png" alt="" width={28} height={28} className="rounded-md" priority />
-            <span className="text-[15px] font-semibold tracking-tight text-ink">FixitHub</span>
+      <header className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4">
+        <div className="pointer-events-auto flex h-14 w-full max-w-[920px] animate-nav-in items-center gap-2 rounded-2xl bg-white/90 pl-3 pr-2 shadow-float backdrop-blur-xl">
+          <Link href="/dashboard" className="mr-1 flex items-center gap-2.5 pr-2" aria-label="FixitHub dashboard">
+            <Image src="/logo.png" alt="" width={28} height={28} className="rounded-lg" priority />
+            <span className="hidden font-display text-[15px] font-semibold tracking-tight text-ink sm:block">FixitHub</span>
           </Link>
 
-          <nav aria-label="Primary" className="hidden flex-1 items-center gap-1 md:flex">
+          <nav aria-label="Primary" className="relative hidden flex-1 items-center gap-0.5 md:flex">
+            {pill && (
+              <span
+                aria-hidden="true"
+                className="absolute inset-y-0 my-auto h-8 rounded-full bg-ink transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                style={{ left: pill.left, width: pill.width }}
+              />
+            )}
             {links.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
+                ref={(el) => {
+                  refs.current[link.href] = el;
+                }}
                 onMouseEnter={() => warm(link.warm)}
                 onFocus={() => warm(link.warm)}
                 aria-current={isActive(link.href) ? "page" : undefined}
                 className={cn(
-                  "flex h-8 items-center rounded-md px-3 text-sm font-medium transition-colors",
-                  isActive(link.href) ? "bg-raised text-ink" : "text-ink-muted hover:text-ink"
+                  "relative z-10 flex h-8 items-center rounded-lg px-3 text-[13px] font-medium transition-colors",
+                  isActive(link.href) ? "text-white" : "text-ink-muted hover:text-ink"
                 )}
               >
                 {link.label}
                 {badgeFor(link.href) > 0 && (
-                  <span className="ml-1.5 min-w-[18px] animate-pop rounded-full bg-brand px-1 text-center text-[11px] font-semibold leading-[18px] text-white">
+                  <span className="ml-1.5 min-w-[17px] animate-pop rounded-full bg-brand px-1 text-center text-[10px] font-semibold leading-[17px] text-white">
                     {badgeFor(link.href)}
                   </span>
                 )}
@@ -104,6 +133,24 @@ export function Navbar() {
           </nav>
 
           <div className="ml-auto flex items-center gap-1">
+            <button
+              type="button"
+              onClick={openPalette}
+              aria-label="Open command menu"
+              className="hidden h-9 items-center gap-2 rounded-xl bg-ink/[0.04] px-3 text-[13px] text-ink-faint ring-1 ring-inset ring-ink/[0.08] transition-colors hover:bg-ink/[0.08] hover:text-ink-muted lg:flex"
+            >
+              <Search size={14} />
+              Search
+              <kbd className="ml-3 rounded-md bg-ink/[0.08] px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">Ctrl K</kbd>
+            </button>
+            <button
+              type="button"
+              onClick={openPalette}
+              aria-label="Open command menu"
+              className="flex h-9 w-9 items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-ink/[0.07] hover:text-ink lg:hidden"
+            >
+              <Search size={17} />
+            </button>
             <NotificationBell />
             <AccountMenu />
           </div>
@@ -112,9 +159,9 @@ export function Navbar() {
 
       <nav
         aria-label="Mobile"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-base/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4 pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        <div className="grid grid-cols-6">
+        <div className="pointer-events-auto grid w-full max-w-md grid-cols-6 rounded-2xl bg-white/90 p-1 shadow-float backdrop-blur-xl">
           {links.map((link) => (
             <Link
               key={link.href}
@@ -122,13 +169,13 @@ export function Navbar() {
               onTouchStart={() => warm(link.warm)}
               aria-current={isActive(link.href) ? "page" : undefined}
               className={cn(
-                "flex h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
-                isActive(link.href) ? "text-ink" : "text-ink-faint"
+                "flex h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-medium transition-colors",
+                isActive(link.href) ? "bg-ink text-white" : "text-ink-faint"
               )}
             >
               <span className="relative">
-                <link.icon size={19} className={isActive(link.href) ? "text-brand-text" : undefined} />
-                {badgeFor(link.href) > 0 && <span className="absolute -right-1.5 -top-1 h-2 w-2 rounded-full bg-brand ring-2 ring-base" />}
+                <link.icon size={18} className={isActive(link.href) ? "text-brand-text" : undefined} />
+                {badgeFor(link.href) > 0 && <span className="absolute -right-1.5 -top-1 h-2 w-2 rounded-full bg-brand ring-2 ring-white" />}
               </span>
               {link.label === "Dashboard" ? "Home" : link.label}
             </Link>

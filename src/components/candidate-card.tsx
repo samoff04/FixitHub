@@ -2,11 +2,9 @@
 
 import Link from "next/link";
 import { Send } from "lucide-react";
-import { Avatar, Badge, Button } from "./ui";
+import { Avatar, Badge, Button, RoleChip } from "./ui";
 import { FitRing, Reasons } from "./motion";
-import { roleLabel } from "@/lib/constants";
 
-/** A person ranked by fit, with the reasons shown. `action` is whatever the caller wants (Invite / Accept …). */
 export function CandidateCard({
   person,
   action,
@@ -17,8 +15,8 @@ export function CandidateCard({
   compact?: boolean;
 }) {
   return (
-    <div className="lift flex gap-3 rounded-xl border border-line bg-surface p-4 hover:border-line-strong">
-      <FitRing value={person.fit?.score ?? 0} size={44} label="Fit" />
+    <div className="spot flex gap-3.5 rounded-2xl bg-surface p-4 shadow-card ring-1 ring-ink/[0.07]">
+      <FitRing value={person.fit?.score ?? 0} size={48} label="Fit" />
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex items-start justify-between gap-2">
           <Link href={`/profile/${person.id}`} className="flex min-w-0 items-center gap-2">
@@ -30,7 +28,7 @@ export function CandidateCard({
         {person.roles?.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {person.roles.slice(0, 3).map((r: string) => (
-              <Badge key={r} tone="brand">{roleLabel(r)}</Badge>
+              <RoleChip key={r} role={r} />
             ))}
           </div>
         )}

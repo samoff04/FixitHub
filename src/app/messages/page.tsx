@@ -40,8 +40,8 @@ function ConversationRow({
       type="button"
       onClick={onSelect}
       className={cn(
-        "flex w-full items-center gap-3 border-b border-line px-4 py-3 text-left transition-colors hover:bg-raised",
-        active && "bg-raised"
+        "flex w-full items-center gap-3 border-b border-ink/[0.04] px-4 py-3 text-left transition-colors hover:bg-ink/[0.03]",
+        active && "bg-ink/[0.05] shadow-[inset_2px_0_0_#4f46e5]"
       )}
     >
       <Avatar name={info.title} src={info.other?.avatarUrl} online={info.other ? info.other.isOnline : undefined} size={38} />
@@ -107,14 +107,14 @@ export default function MessagesPage() {
   const active = conversations.find((c: any) => c.id === activeId) ?? null;
 
   return (
-    <main className="mx-auto w-full max-w-6xl animate-fade-in px-4 pb-20 pt-4 md:pb-6">
-      <div className="grid h-[calc(100dvh-9.5rem)] overflow-hidden rounded-xl border border-line bg-surface md:h-[calc(100dvh-6rem)] md:grid-cols-[320px_1fr]">
+    <main className="mx-auto w-full max-w-6xl animate-fade-in px-4 pb-24 pt-20 md:pb-6 md:pt-24">
+      <div className="grid h-[calc(100dvh-11rem)] overflow-hidden rounded-2xl bg-surface shadow-card ring-1 ring-ink/[0.07] md:h-[calc(100dvh-7.5rem)] md:grid-cols-[320px_1fr]">
         <section
           aria-label="Conversations"
           className={cn("min-h-0 flex-col border-line md:flex md:border-r", activeId ? "hidden" : "flex")}
         >
-          <div className="border-b border-line px-4 py-3.5">
-            <h1 className="text-sm font-medium text-ink">Messages</h1>
+          <div className="border-b border-ink/[0.07] px-4 py-3.5">
+            <h1 className="font-display text-base font-semibold tracking-tight text-ink">Messages</h1>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {isLoading && conversations.length === 0 ? (

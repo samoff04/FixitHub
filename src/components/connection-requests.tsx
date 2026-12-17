@@ -44,12 +44,12 @@ export function ConnectionRequests() {
   }
 
   return (
-    <Card className="p-0">
-      <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-        <h2 className="text-sm font-medium text-ink">Connection requests</h2>
+    <Card className="h-fit min-w-0 overflow-hidden p-0">
+      <div className="flex items-center justify-between border-b border-ink/[0.07] px-5 py-4">
+        <h2 className="font-display text-[15px] font-semibold tracking-tight text-ink">Connection requests</h2>
         <Badge tone="brand">{incoming.length}</Badge>
       </div>
-      <ul className="divide-y divide-line">
+      <ul className="divide-y divide-ink/[0.05]">
         {incoming.map((r) => (
           <li key={r.id} className="flex items-center gap-3 px-5 py-3.5">
             <Avatar name={r.sender.name} src={r.sender.avatarUrl} size={36} />

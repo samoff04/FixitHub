@@ -4,29 +4,21 @@ import { buttonStyles } from "@/lib/button-styles";
 
 export function PublicNav() {
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-base/90 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
+    <header className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4">
+      <div className="pointer-events-auto flex h-14 w-full max-w-3xl animate-nav-in items-center justify-between rounded-2xl bg-white/90 pl-4 pr-2 shadow-float backdrop-blur-xl">
         <Link href="/" className="flex items-center gap-2.5" aria-label="FixitHub home">
-          <Image src="/logo.png" alt="" width={28} height={28} className="rounded-md" priority />
-          <span className="text-[15px] font-semibold tracking-tight text-ink">FixitHub</span>
+          <Image src="/logo.png" alt="" width={28} height={28} className="rounded-lg" priority />
+          <span className="font-display text-[15px] font-semibold tracking-tight text-ink">FixitHub</span>
         </Link>
 
-        <nav aria-label="Site" className="hidden items-center gap-6 text-sm text-ink-muted md:flex">
-          <a href="#features" className="transition-colors hover:text-ink">
-            Features
-          </a>
-          <a href="#how" className="transition-colors hover:text-ink">
-            How it works
-          </a>
+        <nav aria-label="Site" className="hidden items-center gap-7 text-[13px] font-medium text-ink-muted md:flex">
+          <a href="#how" className="transition-colors hover:text-ink">How it works</a>
+          <a href="#features" className="transition-colors hover:text-ink">Features</a>
         </nav>
 
-        <div className="flex items-center gap-2">
-          <Link href="/login" className={buttonStyles({ variant: "ghost", size: "sm" })}>
-            Sign in
-          </Link>
-          <Link href="/register" className={buttonStyles({ variant: "primary", size: "sm" })}>
-            Get started
-          </Link>
+        <div className="flex items-center gap-1.5">
+          <Link href="/login" className={buttonStyles({ variant: "ghost", size: "sm" })}>Sign in</Link>
+          <Link href="/register" className={buttonStyles({ variant: "primary", size: "sm" })}>Get started</Link>
         </div>
       </div>
     </header>
