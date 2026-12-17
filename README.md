@@ -37,23 +37,9 @@ npx prisma migrate deploy
 npm run dev
 ```
 
-## Quality
-
-- Unit tests for matching and calendar export: `npm test`
-- GitHub Actions runs type check, tests and build on every push
-- `/api/health` reports app and database status
-- Rate limiting on auth and write endpoints, security headers, server-side authorisation on every route
-
-## Docker
-
-```bash
-cp .env.example .env   # set POSTGRES_PASSWORD and NEXTAUTH_SECRET
-docker compose up --build
-```
-
 ```
 FixitHub/
-├── .github/       CI workflow
+├── .github/
 ├── prisma/        
 ├── public/
 ├── tests/
