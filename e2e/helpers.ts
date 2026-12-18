@@ -3,7 +3,6 @@ import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 export type TestUser = { name: string; username: string; email: string; password: string };
 
-/** Throwaway account with random credentials, generated per run. Nothing here is a real or fixed login. */
 export function newUser(label: string): TestUser {
   const id = randomBytes(4).toString("hex");
   return {
@@ -22,7 +21,7 @@ export async function register(request: APIRequestContext, user: TestUser) {
 export async function login(page: Page, user: TestUser) {
   await page.goto("/login");
   await page.getByLabel("Email").fill(user.email);
-  await page.getByLabel("Password").fill(user.password);
+  await page.locator("#password").fill(user.password);
   await page.getByRole("button", { name: /sign in/i }).click();
   await page.waitForURL(/\/(dashboard|profile)/);
 }
