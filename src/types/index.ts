@@ -12,6 +12,7 @@ export type ApiUser = {
   skills: { id: string; level: string; skill: { id: string; name: string; category: string | null } }[];
   matchScore?: number;
   matchReasons?: string[];
+  matchParts?: { skills: number; roles: number; goals: number; availability: number };
   connectionStatus?: "none" | "pending_sent" | "pending_received" | "connected";
 };
 

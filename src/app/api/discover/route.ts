@@ -59,6 +59,7 @@ export async function GET(req: Request) {
         ...c,
         matchScore: fit.score,
         matchReasons: fit.reasons,
+        matchParts: fit.parts,
         connectionStatus: connected.has(c.id) ? "connected" : sent.has(c.id) ? "pending_sent" : received.has(c.id) ? "pending_received" : "none",
       };
     })

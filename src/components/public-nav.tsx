@@ -6,7 +6,7 @@ import { ThemeToggle } from "./theme";
 export function PublicNav() {
   return (
     <header className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4">
-      <div className="pointer-events-auto flex h-14 w-full max-w-3xl animate-nav-in items-center justify-between rounded-2xl bg-surface/90 pl-4 pr-2 shadow-float backdrop-blur-xl">
+      <div className="pointer-events-auto flex h-14 w-full max-w-3xl animate-nav-in items-center justify-between rounded-xl border border-line bg-surface pl-4 pr-2">
         <Link href="/" className="flex items-center gap-2.5" aria-label="FixitHub home">
           <Image src="/logo.png" alt="" width={28} height={28} className="rounded-lg" priority />
           <span className="font-display text-[15px] font-semibold tracking-tight text-ink">FixitHub</span>

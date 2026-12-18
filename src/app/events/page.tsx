@@ -8,6 +8,7 @@ import { Page } from "@/components/page-shell";
 import {
   Button,
   Card,
+  RowList,
   Chip,
   EmptyState,
   ErrorState,
@@ -223,9 +224,9 @@ export default function EventsPage() {
       {error ? (
         <ErrorState onRetry={() => mutate()} />
       ) : isLoading && !data ? (
-        <div className="grid gap-4 md:grid-cols-2">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-36 rounded-xl" />
+        <div className="space-y-2">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-[84px] rounded-xl" />
           ))}
         </div>
       ) : events.length === 0 ? (
@@ -242,11 +243,11 @@ export default function EventsPage() {
           }
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <RowList>
           {events.map((event) => (
             <EventCard key={event.id} event={event} />
           ))}
-        </div>
+        </RowList>
       )}
     </Page>
   );

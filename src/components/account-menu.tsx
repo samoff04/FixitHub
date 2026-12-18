@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 const itemClass =
   "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-ink-muted transition-colors hover:bg-ink/[0.07] hover:text-ink";
 
-export function AccountMenu() {
+export function AccountMenu({ variant = "bar" }: { variant?: "bar" | "sidebar" }) {
   const { data: session } = useSession();
   const { data: me } = useSWR(session?.user ? keys.profile("me") : null);
   const [open, setOpen] = useState(false);
@@ -47,18 +47,25 @@ export function AccountMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Account menu"
-        className={cn(
-          "ml-1 flex h-9 w-9 items-center justify-center rounded-full transition-shadow hover:ring-2 hover:ring-ink/15",
-          open && "ring-2 ring-ink/15"
-        )}
+        className={
+          variant === "sidebar"
+            ? cn("flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors hover:bg-raised", open && "bg-raised")
+            : cn("ml-1 flex h-9 w-9 items-center justify-center rounded-full transition-shadow hover:ring-2 hover:ring-ink/15", open && "ring-2 ring-ink/15")
+        }
       >
-        <Avatar name={name} src={photo} size={28} />
+        <Avatar name={name} src={photo} size={variant === "sidebar" ? 30 : 28} />
+        {variant === "sidebar" && (
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[13px] font-medium text-ink">{name}</span>
+            <span className="block truncate text-[11px] text-ink-faint">{user.email}</span>
+          </span>
+        )}
       </button>
 
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-50 mt-3 w-64 animate-pop rounded-2xl bg-surface p-1.5 shadow-pop"
+          className={cn("absolute z-50 w-64 animate-pop rounded-xl border border-line bg-surface p-1.5 shadow-pop", variant === "sidebar" ? "bottom-full left-0 mb-2" : "right-0 mt-3")}
         >
           <div className="flex items-center gap-3 px-3 py-2.5">
             <Avatar name={name} src={photo} size={36} />

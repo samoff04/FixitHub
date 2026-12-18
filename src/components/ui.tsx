@@ -9,12 +9,12 @@ import type {
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
 } from "react";
-import { ChevronDown, Eye, EyeOff, Loader2, Search } from "lucide-react";
+import { Check, ChevronDown, Eye, EyeOff, Loader2, Search } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { buttonStyles } from "@/lib/button-styles";
 import type { ButtonSize, ButtonVariant } from "@/lib/button-styles";
 import { cn, initials } from "@/lib/utils";
-import { roleLabel, roleTone } from "@/lib/constants";
+import { eventTone, roleLabel, roleTone } from "@/lib/constants";
 
 
 export function Card({
@@ -25,12 +25,54 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-2xl bg-surface p-5 shadow-card ring-1 ring-ink/[0.07]",
-        interactive && "spot",
+        "rounded-xl border border-line bg-surface p-5",
+        interactive && "transition-colors hover:border-line-strong",
         className
       )}
       {...props}
     />
+  );
+}
+
+export function RowList({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn("divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface", className)} {...props} />;
+}
+
+export function EventTypeTag({ type, className }: { type: string; className?: string }) {
+  return (
+    <span className={cn("inline-flex h-5 items-center rounded px-1.5 text-[11px] font-semibold", eventTone(type), className)}>{type}</span>
+  );
+}
+
+export function FilterGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div>
+      <p className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-faint">{title}</p>
+      <div className="space-y-px">{children}</div>
+    </div>
+  );
+}
+
+export function FilterRow({ active, dot, onClick, children }: { active: boolean; dot?: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        "flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-[13px] transition-colors",
+        active ? "bg-brand-soft font-medium text-brand-text" : "text-ink-muted hover:bg-raised hover:text-ink"
+      )}
+    >
+      {dot ? (
+        <span className={cn("h-2 w-2 rounded-full", dot)} />
+      ) : (
+        <span className={cn("flex h-3.5 w-3.5 items-center justify-center rounded border", active ? "border-brand bg-brand text-white" : "border-line-strong")}>
+          {active && <Check size={10} strokeWidth={3} />}
+        </span>
+      )}
+      {children}
+    </button>
   );
 }
 
@@ -50,8 +92,8 @@ export function SectionTitle({
   count?: number;
 }) {
   return (
-    <div className="mb-4 flex items-center justify-between">
-      <h2 className="flex items-center gap-2 font-display text-lg font-semibold tracking-tight text-ink">
+    <div className="mb-3 flex items-center justify-between">
+      <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-ink">
         {title}
         {typeof count === "number" && (
           <span className="rounded-full bg-ink/[0.07] px-2 py-0.5 font-sans text-xs font-medium text-ink-muted">{count}</span>
@@ -74,11 +116,11 @@ export function PageHeader({
   eyebrow?: string;
 }) {
   return (
-    <div className="mb-10 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-7 flex flex-col gap-4 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        {eyebrow && <Eyebrow className="mb-3">{eyebrow}</Eyebrow>}
-        <h1 className="font-display text-[2rem] font-semibold leading-[1.1] tracking-[-0.02em] text-ink md:text-[2.5rem]">{title}</h1>
-        {description && <p className="mt-2.5 max-w-xl text-[15px] leading-relaxed text-ink-muted">{description}</p>}
+        {eyebrow && <Eyebrow className="mb-2">{eyebrow}</Eyebrow>}
+        <h1 className="font-display text-[1.65rem] font-semibold leading-tight tracking-[-0.02em] text-ink md:text-[1.9rem]">{title}</h1>
+        {description && <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-ink-muted">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </div>

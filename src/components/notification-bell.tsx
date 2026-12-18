@@ -8,7 +8,7 @@ import { api } from "@/lib/api";
 import { cn, timeAgo } from "@/lib/utils";
 import { NotificationIcon } from "./notification-icon";
 
-export function NotificationBell() {
+export function NotificationBell({ placement = "below" }: { placement?: "below" | "side" }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const { notifications, unreadCount, mutate } = useNotifications();
@@ -59,7 +59,7 @@ export function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-3 w-[22rem] max-w-[calc(100vw-2rem)] animate-pop overflow-hidden rounded-2xl bg-surface shadow-pop">
+        <div className={cn("absolute z-50 w-[22rem] max-w-[calc(100vw-2rem)] animate-pop overflow-hidden rounded-xl border border-line bg-surface shadow-pop", placement === "side" ? "bottom-0 left-full ml-3" : "right-0 mt-3")}>
           <div className="flex items-center justify-between px-4 py-3">
             <p className="text-sm font-medium text-ink">Notifications</p>
             {unreadCount > 0 && (

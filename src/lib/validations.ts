@@ -107,3 +107,37 @@ export const endorsementSchema = z.object({
   toId: z.string().min(1),
   traits: z.array(z.string()).max(3),
 });
+
+const httpsUrl = z
+  .string()
+  .trim()
+  .max(300)
+  .refine((v) => {
+    try {
+      return new URL(v).protocol === "https:";
+    } catch {
+      return false;
+    }
+  }, "Links must start with https://");
+
+export const projectSchema = z.object({
+  title: z.string().trim().min(3).max(80),
+  summary: z.string().trim().min(20).max(800),
+  demoUrl: z.union([httpsUrl, z.literal("")]).optional().transform((v) => v || null),
+  repoUrl: z.union([httpsUrl, z.literal("")]).optional().transform((v) => v || null),
+  tags: z.array(z.string().trim().min(1).max(24)).max(6).default([]),
+});
+
+export const taskCreateSchema = z.object({
+  title: z.string().trim().min(2).max(120),
+  assigneeId: z.string().min(1).nullable().optional(),
+});
+
+export const taskUpdateSchema = z
+  .object({
+    title: z.string().trim().min(2).max(120),
+    status: z.enum(["TODO", "DOING", "DONE"]),
+    assigneeId: z.string().min(1).nullable(),
+  })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, "Nothing to update");

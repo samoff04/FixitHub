@@ -17,8 +17,10 @@ export function Page({
   size?: keyof typeof widths;
 }) {
   return (
-    <main id="main" className={cn("mx-auto w-full animate-fade-in px-4 pb-28 pt-24 md:pb-16 md:pt-28", widths[size], className)}>
-      {children}
-    </main>
+    <div className="md:pl-60">
+      <main id="main" className={cn("mx-auto w-full animate-fade-in px-4 pb-24 pt-6 md:px-8 md:pb-16 md:pt-10", widths[size], className)}>
+        {children}
+      </main>
+    </div>
   );
 }

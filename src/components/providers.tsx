@@ -8,6 +8,7 @@ import { SWRConfig, useSWRConfig } from "swr";
 import { io, Socket } from "socket.io-client";
 import { CheckCircle2, Info, X, XCircle } from "lucide-react";
 import { fetcher } from "@/lib/fetcher";
+import { buttonStyles } from "@/lib/button-styles";
 
 type ToastVariant = "success" | "error" | "info";
 type Toast = { id: string; message: string; variant: ToastVariant };
@@ -87,6 +88,74 @@ function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 
+type ConfirmOptions = { title: string; description?: string; confirmLabel?: string; tone?: "danger" | "default" };
+type ConfirmFn = (options: ConfirmOptions) => Promise<boolean>;
+const ConfirmContext = createContext<ConfirmFn>(async () => false);
+export const useConfirm = () => useContext(ConfirmContext);
+
+function ConfirmProvider({ children }: { children: ReactNode }) {
+  const [pending, setPending] = useState<{ options: ConfirmOptions; resolve: (v: boolean) => void } | null>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
+  const confirm = useCallback<ConfirmFn>(
+    (options) => new Promise<boolean>((resolve) => setPending({ options, resolve })),
+    []
+  );
+
+  const close = useCallback(
+    (result: boolean) => {
+      pending?.resolve(result);
+      setPending(null);
+    },
+    [pending]
+  );
+
+  useEffect(() => {
+    if (!pending) return;
+    cancelRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [pending, close]);
+
+  const danger = pending?.options.tone !== "default";
+
+  return (
+    <ConfirmContext.Provider value={confirm}>
+      {children}
+      {pending && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
+          <div className="absolute inset-0 animate-fade-in bg-ink/40 backdrop-blur-[2px]" onClick={() => close(false)} aria-hidden />
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="confirm-title"
+            aria-describedby={pending.options.description ? "confirm-desc" : undefined}
+            className="relative w-full max-w-sm animate-pop rounded-xl border border-line bg-surface p-5 shadow-pop"
+          >
+            <h2 id="confirm-title" className="text-[15px] font-semibold text-ink">
+              {pending.options.title}
+            </h2>
+            {pending.options.description && (
+              <p id="confirm-desc" className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+                {pending.options.description}
+              </p>
+            )}
+            <div className="mt-5 flex justify-end gap-2">
+              <button ref={cancelRef} type="button" onClick={() => close(false)} className={buttonStyles({ variant: "secondary", size: "sm" })}>
+                Cancel
+              </button>
+              <button type="button" onClick={() => close(true)} className={buttonStyles({ variant: danger ? "danger" : "primary", size: "sm" })}>
+                {pending.options.confirmLabel ?? "Confirm"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </ConfirmContext.Provider>
+  );
+}
+
 type SocketContextType = { socket: Socket | null; connected: boolean };
 const SocketContext = createContext<SocketContextType>({ socket: null, connected: false });
 export const useSocket = () => useContext(SocketContext);
@@ -135,7 +204,9 @@ export function Providers({ children, session }: { children: ReactNode; session:
         }}
       >
         <ToastProvider>
-          <SocketProvider>{children}</SocketProvider>
+          <ConfirmProvider>
+            <SocketProvider>{children}</SocketProvider>
+          </ConfirmProvider>
         </ToastProvider>
       </SWRConfig>
     </SessionProvider>

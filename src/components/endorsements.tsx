@@ -15,7 +15,7 @@ export function Endorsements({ userId, isSelf }: { userId: string; isSelf: boole
   const total = data.traits.length;
 
   return (
-    <Card className="mt-4">
+    <Card className="mt-6">
       <div className="flex items-center gap-2">
         <Award size={15} className="text-brand-text" />
         <h2 className="text-sm font-medium text-ink">Collaboration reputation</h2>

@@ -36,6 +36,18 @@ export const AVAILABILITY_VALUES = AVAILABILITY_OPTIONS.map((a) => a.value);
 
 export const EVENT_TYPES = ["Hackathon", "Workshop", "Project sprint", "Meetup", "Competition"];
 
+const eventTones: Record<string, string> = {
+  Hackathon: "bg-[#E4F1EC] text-[#166552] dark:bg-[#34A88A]/20 dark:text-[#6ECDB2]",
+  Workshop: "bg-[#FFF1D6] text-[#B45309] dark:bg-[#F59E0B]/20 dark:text-[#FCD34D]",
+  "Project sprint": "bg-[#E3F6EC] text-[#047857] dark:bg-[#10B981]/20 dark:text-[#86EFC0]",
+  Meetup: "bg-[#E0F2FE] text-[#0369A1] dark:bg-[#0EA5E9]/20 dark:text-[#7DD3FC]",
+  Competition: "bg-[#FFE4E9] text-[#BE123C] dark:bg-[#F43F5E]/20 dark:text-[#FDA4AF]",
+};
+
+export function eventTone(type: string) {
+  return eventTones[type] ?? "bg-ink/[0.06] text-ink-muted";
+}
+
 const roleMap: Record<string, string> = Object.fromEntries(ROLE_OPTIONS.map((r) => [r.value, r.label]));
 const goalMap: Record<string, string> = Object.fromEntries(GOAL_OPTIONS.map((g) => [g.value, g.label]));
 

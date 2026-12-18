@@ -107,8 +107,9 @@ export default function MessagesPage() {
   const active = conversations.find((c: any) => c.id === activeId) ?? null;
 
   return (
-    <main className="mx-auto w-full max-w-6xl animate-fade-in px-4 pb-24 pt-20 md:pb-6 md:pt-24">
-      <div className="grid h-[calc(100dvh-11rem)] overflow-hidden rounded-2xl bg-surface shadow-card ring-1 ring-ink/[0.07] md:h-[calc(100dvh-7.5rem)] md:grid-cols-[320px_1fr]">
+    <div className="md:pl-60">
+    <main id="main" className="animate-fade-in">
+      <div className="grid h-[calc(100dvh-7rem)] overflow-hidden bg-surface md:h-dvh md:grid-cols-[320px_1fr]">
         <section
           aria-label="Conversations"
           className={cn("min-h-0 flex-col border-line md:flex md:border-r", activeId ? "hidden" : "flex")}
@@ -175,5 +176,6 @@ export default function MessagesPage() {
         </section>
       </div>
     </main>
+    </div>
   );
 }

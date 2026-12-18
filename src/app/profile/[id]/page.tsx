@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import useSWR from "swr";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Check, Clock, MessageSquare, Pencil, Plus, UserPlus, X } from "lucide-react";
+import { MatchBreakdown } from "@/components/match-breakdown";
+import { FitRing } from "@/components/motion";
 import { Page } from "@/components/page-shell";
 import {
   Avatar,
   Badge,
   Button,
-  Card,
   Chip,
   EmptyState,
   Field,
@@ -43,6 +44,23 @@ type Draft = {
 
 const timeZones: string[] =
   typeof Intl !== "undefined" && "supportedValuesOf" in Intl ? (Intl as any).supportedValuesOf("timeZone") : [];
+
+function MatchSection({ userId }: { userId: string }) {
+  const { data } = useSWR(`/api/match/${userId}`);
+  if (!data || typeof data.score !== "number") return null;
+  return (
+    <section className="mt-6 border-t border-line pt-6">
+      <div className="mb-4 flex items-center gap-3">
+        <FitRing value={data.score} size={44} stroke={4} label="Match with you" />
+        <div>
+          <h2 className="text-sm font-medium text-ink">Match with you</h2>
+          <p className="text-xs text-ink-faint">Based on both profiles. Nothing here is hidden.</p>
+        </div>
+      </div>
+      <MatchBreakdown score={data.score} parts={data.parts} reasons={data.reasons} className="max-w-md" />
+    </section>
+  );
+}
 
 export default function ProfilePage() {
   const { id } = useParams<{ id: string }>();
@@ -203,7 +221,7 @@ export default function ProfilePage() {
         </div>
       )}
 
-      <Card>
+      <section>
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
           {editing && draft ? (
             <AvatarUploader name={draft.name || user.name} src={user.avatarUrl} size={88} onChanged={() => mutate()} />
@@ -305,9 +323,11 @@ export default function ProfilePage() {
             )}
           </div>
         </div>
-      </Card>
+      </section>
 
-      <Card className="mt-4">
+      {!isSelf && !editing && <MatchSection userId={user.id} />}
+
+      <section className="mt-6 border-t border-line pt-6">
         <h2 className="text-sm font-medium text-ink">Skills</h2>
 
         {editing && draft ? (
@@ -373,9 +393,9 @@ export default function ProfilePage() {
             ))}
           </div>
         )}
-      </Card>
+      </section>
 
-      <Card className="mt-4 space-y-5">
+      <section className="mt-6 space-y-5 border-t border-line pt-6">
         <div>
           <h2 className="text-sm font-medium text-ink">Roles</h2>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -436,7 +456,7 @@ export default function ProfilePage() {
             )}
           </div>
         </div>
-      </Card>
+      </section>
 
       {!editing && <Endorsements userId={user.id} isSelf={isSelf} />}
     </Page>

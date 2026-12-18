@@ -6,7 +6,7 @@ import useSWR from "swr";
 import { useSession } from "next-auth/react";
 import { ArrowRight, CalendarDays, Check, Compass, Plus, Users } from "lucide-react";
 import { Page } from "@/components/page-shell";
-import { Card, EmptyState, Eyebrow, PageHeader, SectionTitle, Skeleton } from "@/components/ui";
+import { Card, EmptyState, EventTypeTag, PageHeader, RowList, SectionTitle, Skeleton } from "@/components/ui";
 import { ConnectionRequests } from "@/components/connection-requests";
 import { TeamRequestsPanel } from "@/components/team-requests-panel";
 import { UserCard } from "@/components/user-card";
@@ -44,9 +44,9 @@ export default function DashboardPage() {
   const featured = eventList.find((e) => e.isJoined) ?? eventList[0];
 
   const stats = [
-    { label: "Connections", value: connections?.connections?.length },
-    { label: "Waiting on you", value: (connections?.incoming?.length ?? 0) + (teamReqs?.invites?.length ?? 0) + (teamReqs?.applications?.length ?? 0), live: true },
-    { label: "Upcoming events", value: events ? eventList.length : undefined },
+    { label: "Connections", dot: "bg-emerald-500", value: connections?.connections?.length },
+    { label: "Waiting on you", dot: "bg-brand", value: (connections?.incoming?.length ?? 0) + (teamReqs?.invites?.length ?? 0) + (teamReqs?.applications?.length ?? 0) },
+    { label: "Upcoming events", dot: "bg-amber-500", value: events ? eventList.length : undefined },
   ];
 
   const me = profile?.user;
@@ -66,7 +66,6 @@ export default function DashboardPage() {
   return (
     <Page>
       <PageHeader
-        eyebrow="Dashboard"
         title={`${greeting}, ${firstName}`}
         description="Here's what needs your attention, and who to team up with next."
         actions={
@@ -81,66 +80,70 @@ export default function DashboardPage() {
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-xl border border-line bg-surface">
+        {stats.map((stat) => (
+          <div key={stat.label} className="px-4 py-4 sm:px-6">
+            <p className="flex items-center gap-2 text-xs font-medium text-ink-muted">
+              <span className={cn("h-2 w-2 rounded-full", stat.dot)} />
+              {stat.label}
+            </p>
+            {stat.value === undefined ? (
+              <Skeleton className="mt-2 h-8 w-10" />
+            ) : (
+              <p className="mt-1.5 font-display text-3xl font-semibold tabular-nums tracking-tight text-ink">
+                <CountUp value={stat.value} />
+              </p>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <section className="mt-8">
+        <SectionTitle title={featured?.isJoined ? "Your next event" : "Next event"} />
         {loadingEvents && !events ? (
-          <Skeleton className="h-52 rounded-2xl" />
+          <Skeleton className="h-28 rounded-xl" />
         ) : featured ? (
-          <Link href={`/events/${featured.id}`} className="spot relative flex min-h-[13rem] flex-col justify-between overflow-hidden rounded-2xl bg-surface p-7 shadow-card ring-1 ring-ink/[0.07]">
-            <div className="bg-grid pointer-events-none absolute inset-0 opacity-70 [mask-image:radial-gradient(circle_at_100%_0%,black,transparent_60%)]" />
-            <div className="relative flex items-start justify-between gap-4">
-              <div>
-                <Eyebrow>{featured.isJoined ? "Your next event" : "Next event"}</Eyebrow>
-                <h2 className="mt-3 font-display text-2xl font-semibold leading-tight tracking-tight text-ink md:text-3xl">{featured.title}</h2>
-              </div>
-              <div className="text-right">
-                <p className="font-display text-4xl font-semibold leading-none tracking-tight text-ink">
-                  <CountUp value={daysUntil(featured.startDate)} />
-                </p>
-                <p className="mt-1 text-xs text-ink-faint">days to go</p>
-              </div>
+          <Link href={`/events/${featured.id}`} className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 transition-colors hover:border-line-strong sm:flex-row sm:items-center">
+            <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-lg border border-line bg-raised">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-brand-text">{new Date(featured.startDate).toLocaleString(undefined, { month: "short" })}</span>
+              <span className="font-display text-xl font-semibold leading-none text-ink">{new Date(featured.startDate).getDate()}</span>
             </div>
-            <div className="relative mt-8 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-ink-muted">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-[16px] font-semibold text-ink">{featured.title}</h2>
+                <EventTypeTag type={featured.type} />
+              </div>
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-ink-muted">
                 <span className="flex items-center gap-1.5"><Users size={14} /> {featured._count?.participants ?? 0} going</span>
                 {(featured.seekingCount ?? 0) > 0 && (
-                  <span className="flex items-center gap-2 text-signal">
-                    <span className="live-dot h-1.5 w-1.5 rounded-full bg-signal" /> {featured.seekingCount} looking for a team
+                  <span className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300">
+                    <span className="h-1.5 w-1.5 rounded-full bg-signal" /> {featured.seekingCount} looking for a team
                   </span>
                 )}
               </div>
+            </div>
+            <div className="flex items-center gap-5">
+              <div className="text-right">
+                <p className="font-display text-2xl font-semibold leading-none tabular-nums text-ink"><CountUp value={daysUntil(featured.startDate)} /></p>
+                <p className="mt-1 text-xs text-ink-faint">days to go</p>
+              </div>
               <span className="flex items-center gap-1.5 text-sm font-medium text-brand-text">
-                {featured.isJoined ? "Open Team Builder" : "View event"} <ArrowRight size={15} />
+                {featured.isJoined ? "Team Builder" : "View"} <ArrowRight size={15} />
               </span>
             </div>
           </Link>
         ) : (
           <EmptyState icon={CalendarDays} title="No upcoming events" description="Host one and invite people to form teams around it." action={<Link href="/events?new=1" className={buttonStyles({ variant: "secondary", size: "sm" })}><Plus size={14} /> Host an event</Link>} />
         )}
+      </section>
 
-        <div className="grid grid-cols-3 gap-4 lg:grid-cols-1">
-          {stats.map((stat) => (
-            <Card key={stat.label} className="flex flex-col items-start justify-between gap-2 p-4 sm:p-5 lg:flex-row lg:items-center">
-              <p className="text-[13px] text-ink-muted">{stat.label}</p>
-              {stat.value === undefined ? (
-                <Skeleton className="h-8 w-10" />
-              ) : (
-                <p className="flex items-center gap-2 font-display text-3xl font-semibold tabular-nums tracking-tight text-ink">
-                  {stat.live && stat.value > 0 && <span className="live-dot h-2 w-2 rounded-full bg-brand" />}
-                  <CountUp value={stat.value} />
-                </p>
-              )}
-            </Card>
-          ))}
-        </div>
-      </div>
-
-      <div className="mt-6 grid min-w-0 grid-cols-1 gap-4 empty:hidden lg:grid-cols-2">
+      <div className="mt-8 grid min-w-0 grid-cols-1 gap-4 empty:hidden lg:grid-cols-2">
         <ConnectionRequests />
         <TeamRequestsPanel />
       </div>
 
-      <div className="mt-14 grid gap-10 lg:grid-cols-[1fr_300px]">
-        <div className="min-w-0 space-y-14">
+      <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_280px]">
+        <div className="min-w-0 space-y-10">
           <section>
             <SectionTitle
               title="Recommended teammates"
@@ -151,17 +154,17 @@ export default function DashboardPage() {
               }
             />
             {loadingDiscover && !discover ? (
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="space-y-2">
                 {Array.from({ length: 3 }).map((_, i) => (
-                  <Skeleton key={i} className="h-60 rounded-2xl" />
+                  <Skeleton key={i} className="h-20 rounded-xl" />
                 ))}
               </div>
             ) : discover?.users?.length ? (
-              <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {discover.users.slice(0, 3).map((u: any, i: number) => (
-                  <div key={u.id} style={{ ["--i" as any]: i }}><UserCard user={u} /></div>
+              <RowList>
+                {discover.users.slice(0, 4).map((u: any) => (
+                  <UserCard key={u.id} user={u} />
                 ))}
-              </div>
+              </RowList>
             ) : (
               <EmptyState icon={Users} title="No suggestions yet" description="Suggestions appear as more students join and complete their profiles." />
             )}
@@ -177,11 +180,11 @@ export default function DashboardPage() {
                   </Link>
                 }
               />
-              <div className="stagger grid gap-4 md:grid-cols-2">
-                {eventList.filter((e) => e.id !== featured?.id).slice(0, 4).map((e: any, i: number) => (
-                  <div key={e.id} style={{ ["--i" as any]: i }}><EventCard event={e} /></div>
+              <RowList>
+                {eventList.filter((e) => e.id !== featured?.id).slice(0, 4).map((e: any) => (
+                  <EventCard key={e.id} event={e} />
                 ))}
-              </div>
+              </RowList>
             </section>
           )}
         </div>

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import useSWR from "swr";
 import {
-  Bell, CalendarDays, Moon, Compass, CornerDownLeft, LayoutDashboard, MessageSquare, Network, Plus, Search, Settings, User, Users,
+  Bell, CalendarDays, Rocket, Moon, Compass, CornerDownLeft, LayoutDashboard, MessageSquare, Network, Plus, Search, Settings, User, Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Avatar } from "./ui";
@@ -22,6 +22,7 @@ const PAGES: Item[] = [
   { id: "network", label: "Network", icon: Network, href: "/network", group: "Go to" },
   { id: "teams", label: "Teams", icon: Users, href: "/teams", group: "Go to" },
   { id: "events", label: "Events", icon: CalendarDays, href: "/events", group: "Go to" },
+  { id: "showcase", label: "Showcase", icon: Rocket, href: "/showcase", group: "Go to" },
   { id: "messages", label: "Messages", icon: MessageSquare, href: "/messages", group: "Go to" },
   { id: "notifications", label: "Notifications", icon: Bell, href: "/notifications", group: "Go to" },
   { id: "profile", label: "Your profile", icon: User, href: "/profile/me", group: "Go to" },

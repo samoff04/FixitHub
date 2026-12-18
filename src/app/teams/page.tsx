@@ -8,6 +8,7 @@ import { Page } from "@/components/page-shell";
 import {
   Button,
   Card,
+  RowList,
   Chip,
   EmptyState,
   ErrorState,
@@ -194,9 +195,9 @@ export default function TeamsPage() {
       {error ? (
         <ErrorState onRetry={() => mutate()} />
       ) : isLoading && !data ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="space-y-2">
           {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-48 rounded-xl" />
+            <Skeleton key={i} className="h-[84px] rounded-xl" />
           ))}
         </div>
       ) : teams.length === 0 ? (
@@ -217,11 +218,11 @@ export default function TeamsPage() {
           }
         />
       ) : (
-        <div className="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {teams.map((team, i) => (
-            <div key={team.id} style={{ ["--i" as any]: Math.min(i, 8) }}><TeamCard team={team} /></div>
+        <RowList>
+          {teams.map((team) => (
+            <TeamCard key={team.id} team={team} />
           ))}
-        </div>
+        </RowList>
       )}
     </Page>
   );

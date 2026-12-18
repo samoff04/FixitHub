@@ -7,6 +7,7 @@ export const config = {
     "/network/:path*",
     "/teams/:path*",
     "/events/:path*",
+    "/showcase/:path*",
     "/messages/:path*",
     "/notifications/:path*",
     "/settings/:path*",

@@ -20,7 +20,7 @@ export function FitRing({
   const r = (size - stroke) / 2;
   const circ = 2 * Math.PI * r;
   const off = circ * (1 - v / 100);
-  const color = v >= 65 ? "rgb(var(--signal))" : v >= 40 ? "rgb(var(--brand))" : "rgb(var(--ink-faint))";
+  const color = v >= 65 ? "rgb(var(--signal))" : v >= 40 ? "rgb(var(--warn))" : "rgb(var(--ink-faint))";
   return (
     <div
       className={cn("relative shrink-0", className)}

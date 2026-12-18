@@ -5,46 +5,48 @@
 @layer base {
   :root {
     color-scheme: light;
-    --canvas: 245 246 250;
+    --canvas: 247 247 245;
     --surface: 255 255 255;
-    --raised: 240 242 248;
-    --line: 227 230 239;
-    --line-strong: 203 209 225;
-    --ink: 11 16 32;
-    --ink-muted: 85 96 122;
-    --ink-faint: 107 116 144;
+    --raised: 241 241 238;
+    --line: 228 228 223;
+    --line-strong: 207 207 200;
+    --ink: 20 22 20;
+    --ink-muted: 86 90 84;
+    --ink-faint: 110 114 106;
     --ink-on: 255 255 255;
-    --brand: 79 70 229;
-    --brand-hover: 67 56 202;
-    --brand-text: 67 56 202;
-    --signal: 5 150 105;
+    --brand: 22 101 82;
+    --brand-hover: 17 82 66;
+    --brand-text: 17 82 66;
+    --signal: 22 128 74;
+    --warn: 196 120 10;
     --soft-a: 0.09;
-    --shadow: 11 16 32;
+    --shadow: 20 22 20;
     --sh-1: 0.04;
     --sh-2: 0.12;
     --sh-3: 0.26;
-    --ring-edge: 11 16 32;
+    --ring-edge: 20 22 20;
     --edge-a: 0.06;
-    --hero-glow: 238 240 255;
-    --shimmer-a: 236 239 246;
-    --shimmer-b: 247 248 252;
+    --hero-glow: 247 247 245;
+    --shimmer-a: 238 238 234;
+    --shimmer-b: 248 248 246;
   }
 
   .dark {
     color-scheme: dark;
-    --canvas: 8 10 18;
-    --surface: 16 19 32;
-    --raised: 24 28 45;
-    --line: 36 41 62;
-    --line-strong: 56 63 92;
-    --ink: 236 239 248;
-    --ink-muted: 160 168 191;
-    --ink-faint: 124 133 160;
-    --ink-on: 11 16 32;
-    --brand: 99 102 241;
-    --brand-hover: 129 140 248;
-    --brand-text: 165 180 252;
-    --signal: 52 211 153;
+    --canvas: 12 14 13;
+    --surface: 20 23 21;
+    --raised: 28 32 30;
+    --line: 40 45 42;
+    --line-strong: 60 67 63;
+    --ink: 238 241 237;
+    --ink-muted: 160 168 161;
+    --ink-faint: 124 133 126;
+    --ink-on: 12 14 13;
+    --brand: 52 168 138;
+    --brand-hover: 78 190 160;
+    --brand-text: 110 205 178;
+    --signal: 74 200 130;
+    --warn: 232 160 40;
     --soft-a: 0.16;
     --shadow: 0 0 0;
     --sh-1: 0.3;
@@ -52,9 +54,9 @@
     --sh-3: 0.7;
     --ring-edge: 255 255 255;
     --edge-a: 0.08;
-    --hero-glow: 30 32 72;
-    --shimmer-a: 24 28 45;
-    --shimmer-b: 34 39 62;
+    --hero-glow: 12 14 13;
+    --shimmer-a: 28 32 30;
+    --shimmer-b: 38 43 40;
   }
 }
 
@@ -69,15 +71,6 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0 0 auto 0;
-  height: 520px;
-  z-index: -2;
-  pointer-events: none;
-  background: linear-gradient(180deg, rgb(var(--hero-glow)) 0%, rgb(var(--canvas) / 0) 100%);
-}
 
 ::selection {
   background: rgb(var(--brand) / 0.25);

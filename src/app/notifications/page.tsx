@@ -68,7 +68,7 @@ export default function NotificationsPage() {
           description="You'll see connection requests, team activity and more here."
         />
       ) : (
-        <Card className="p-0">
+        <div className="rounded-xl border border-line bg-surface ">
           <ul className="divide-y divide-line">
             {items.map((n: any) => (
               <li key={n.id} className={cn("flex items-start gap-3 px-4 py-3.5", !n.isRead && "bg-brand-soft")}>
@@ -96,7 +96,7 @@ export default function NotificationsPage() {
               </li>
             ))}
           </ul>
-        </Card>
+        </div>
       )}
     </Page>
   );

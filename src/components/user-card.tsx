@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Check, Clock, UserPlus } from "lucide-react";
-import { Avatar, Badge, Button, RoleChip } from "./ui";
-import { FitRing, Reasons } from "./motion";
+import { Check, ChevronDown, Clock, UserPlus } from "lucide-react";
+import { Avatar, Button, RoleChip } from "./ui";
+import { FitRing } from "./motion";
+import { MatchBreakdown } from "./match-breakdown";
 import { useToast } from "./providers";
 import { api } from "@/lib/api";
 import { availabilityLabel, matchLabel } from "@/lib/constants";
@@ -13,11 +14,12 @@ import type { ApiUser } from "@/types";
 export function UserCard({ user }: { user: ApiUser }) {
   const [status, setStatus] = useState(user.connectionStatus ?? "none");
   const [loading, setLoading] = useState(false);
+  const [why, setWhy] = useState(false);
   const { push } = useToast();
 
   const match = typeof user.matchScore === "number" ? matchLabel(user.matchScore) : null;
-  const visibleSkills = user.skills.slice(0, 4);
-  const extraSkills = user.skills.length - visibleSkills.length;
+  const skills = user.skills.slice(0, 4).map((s) => s.skill.name);
+  const reason = user.matchReasons?.[0];
 
   async function connect() {
     setLoading(true);
@@ -33,62 +35,69 @@ export function UserCard({ user }: { user: ApiUser }) {
   }
 
   return (
-    <div className="spot flex h-full flex-col gap-4 rounded-2xl bg-surface p-5 shadow-card ring-1 ring-ink/[0.07]">
-      <div className="flex items-start justify-between gap-3">
-        <Link href={`/profile/${user.id}`} className="flex min-w-0 items-center gap-3">
-          <Avatar name={user.name} src={user.avatarUrl} online={user.isOnline} size={44} />
-          <div className="min-w-0">
-            <p className="truncate font-display text-[15px] font-semibold tracking-tight text-ink">{user.name}</p>
-            <p className="truncate text-xs text-ink-faint">@{user.username}</p>
-          </div>
-        </Link>
-        {typeof user.matchScore === "number" && user.matchScore > 0 && <FitRing value={user.matchScore} size={44} label={match?.label ?? "Match"} />}
-      </div>
+    <div className="transition-colors hover:bg-raised/50">
+    <div className="flex items-center gap-4 px-4 py-4">
+      <Link href={`/profile/${user.id}`} className="shrink-0" aria-label={`${user.name}'s profile`}>
+        <Avatar name={user.name} src={user.avatarUrl} online={user.isOnline} size={42} />
+      </Link>
 
-      {user.bio ? (
-        <p className="line-clamp-2 text-[13px] leading-relaxed text-ink-muted">{user.bio}</p>
-      ) : (
-        <p className="text-[13px] text-ink-faint">No bio yet.</p>
-      )}
-
-      {user.roles.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <Link href={`/profile/${user.id}`} className="truncate text-[14.5px] font-semibold text-ink hover:underline">
+            {user.name}
+          </Link>
           {user.roles.slice(0, 3).map((r: string) => (
             <RoleChip key={r} role={r} />
           ))}
-          {user.availability?.length ? (
-            <span className="text-xs text-ink-faint">{user.availability.map(availabilityLabel).slice(0, 1).join("")}</span>
-          ) : null}
+          {user.availability?.length ? <span className="text-xs text-ink-faint">{availabilityLabel(user.availability[0])}</span> : null}
         </div>
-      )}
-      <Reasons items={user.matchReasons ?? []} max={2} />
-
-      <div className="flex flex-wrap gap-1.5">
-        {visibleSkills.map((s) => (
-          <Badge key={s.id}>{s.skill.name}</Badge>
-        ))}
-        {extraSkills > 0 && <Badge>+{extraSkills}</Badge>}
+        {skills.length > 0 && <p className="mt-1 truncate text-[13px] text-ink-muted">{skills.join(" · ")}</p>}
+        {reason && (
+          <p className="mt-1 flex items-center gap-1.5 truncate text-xs text-emerald-700 dark:text-emerald-300">
+            <span className="h-1 w-1 shrink-0 rounded-full bg-signal" />
+            {reason}
+          </p>
+        )}
       </div>
 
-      <div className="mt-auto pt-1">
+      {typeof user.matchScore === "number" && user.matchScore > 0 && (
+        <button
+          type="button"
+          aria-expanded={why}
+          aria-label={`Why ${user.matchScore}% match`}
+          onClick={() => setWhy((v) => !v)}
+          className="hidden shrink-0 items-center gap-1 rounded-lg p-1 text-ink-faint hover:bg-raised hover:text-ink sm:flex"
+        >
+          <FitRing value={user.matchScore} size={40} stroke={3.5} label={match?.label ?? "Match"} />
+          <ChevronDown size={14} className={why ? "rotate-180 transition-transform" : "transition-transform"} />
+        </button>
+      )}
+
+      <div className="shrink-0">
         {status === "connected" ? (
-          <Button variant="secondary" size="sm" disabled className="w-full">
+          <Button variant="secondary" size="sm" disabled>
             <Check size={14} /> Connected
           </Button>
         ) : status === "pending_received" ? (
-          <Link href="/network" className="block">
-            <Button variant="secondary" size="sm" className="w-full">Respond in Network</Button>
+          <Link href="/network">
+            <Button variant="secondary" size="sm">Respond</Button>
           </Link>
         ) : status === "pending_sent" ? (
-          <Button variant="secondary" size="sm" disabled className="w-full">
-            <Clock size={14} /> Request sent
+          <Button variant="secondary" size="sm" disabled>
+            <Clock size={14} /> Sent
           </Button>
         ) : (
-          <Button variant="accent" size="sm" className="w-full" loading={loading} onClick={connect}>
+          <Button variant="accent" size="sm" loading={loading} onClick={connect}>
             <UserPlus size={14} /> Connect
           </Button>
         )}
       </div>
+    </div>
+    {why && user.matchParts && (
+      <div className="border-t border-line bg-raised/40 px-4 py-4 sm:pl-[74px]">
+        <MatchBreakdown score={user.matchScore ?? 0} parts={user.matchParts} reasons={user.matchReasons} className="max-w-md" />
+      </div>
+    )}
     </div>
   );
 }

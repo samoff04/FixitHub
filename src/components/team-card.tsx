@@ -1,70 +1,65 @@
 import Link from "next/link";
 import { Users } from "lucide-react";
 import { Avatar, Badge, RoleChip } from "./ui";
-import { FitRing, Meter } from "./motion";
+import { FitRing } from "./motion";
+import { initials } from "@/lib/utils";
 import type { ApiTeam } from "@/types";
+
+const tiles = [
+  "bg-[#E8F0FF] text-[#1D4ED8] dark:bg-[#2563EB]/25 dark:text-[#A8C3FF]",
+  "bg-[#E3F6EC] text-[#047857] dark:bg-[#10B981]/25 dark:text-[#86EFC0]",
+  "bg-[#FFF1D6] text-[#B45309] dark:bg-[#F59E0B]/25 dark:text-[#FCD34D]",
+  "bg-[#FDE8F1] text-[#BE185D] dark:bg-[#EC4899]/25 dark:text-[#F9A8D4]",
+  "bg-[#EFE8FF] text-[#6D28D9] dark:bg-[#8B5CF6]/25 dark:text-[#C4B0FF]",
+];
+
+function tileFor(name: string) {
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return tiles[h % tiles.length];
+}
 
 export function TeamCard({ team }: { team: ApiTeam }) {
   const cap = team.capacity ?? team.maxMembers;
   const full = team.members.length >= cap;
   const status = team.isMember ? "Your team" : team.myRequest ? "Requested" : !team.isOpen ? "Closed" : full ? "Full" : "Recruiting";
   const tone = team.isMember ? "brand" : status === "Recruiting" ? "success" : team.myRequest ? "warning" : "neutral";
-  const coverage = team.coverage?.coverage;
   const gaps = team.coverage?.roleGaps ?? [];
+  const open = team.lookingForRoles.filter((r) => gaps.includes(r)).slice(0, 3);
 
   return (
-    <Link href={`/teams/${team.id}`} className="spot group flex h-full flex-col gap-4 rounded-2xl bg-surface p-5 shadow-card ring-1 ring-ink/[0.07]">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate font-display text-lg font-semibold tracking-tight text-ink">{team.name}</p>
-          {team.event && <p className="mt-0.5 truncate text-xs text-ink-faint">{team.event.title}</p>}
+    <Link href={`/teams/${team.id}`} className="flex items-center gap-4 px-4 py-4 transition-colors hover:bg-raised/50">
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-sm font-bold ${tileFor(team.name)}`}>{initials(team.name)}</span>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <p className="truncate text-[14.5px] font-semibold text-ink">{team.name}</p>
+          <Badge tone={tone as any}>{status}</Badge>
+          {team.event && <span className="truncate text-xs text-ink-faint">{team.event.title}</span>}
         </div>
-        {team.fit && !team.isMember ? <FitRing value={team.fit.score} size={44} label="Fit for you" /> : <Badge tone={tone as any}>{status}</Badge>}
+        <p className="mt-1 line-clamp-1 text-[13px] text-ink-muted">{team.description}</p>
+        {open.length > 0 && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] text-ink-faint">Needs</span>
+            {open.map((role) => (
+              <RoleChip key={role} role={role} />
+            ))}
+          </div>
+        )}
       </div>
 
-      <p className="line-clamp-2 text-[13px] leading-relaxed text-ink-muted">{team.description}</p>
-
-      {(team.lookingForRoles.length > 0 || (team.lookingForSkills?.length ?? 0) > 0) && (
-        <div>
-          <div className="mb-2 flex items-center justify-between text-[11px] uppercase tracking-[0.12em] text-ink-faint">
-            <span>Open slots</span>
-            {typeof coverage === "number" && <span className="font-mono normal-case tracking-normal">{coverage}% covered</span>}
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {team.lookingForRoles.slice(0, 3).map((role) => (
-              <span key={role} className={gaps.includes(role) ? "rounded-full ring-1 ring-dashed ring-ink/20" : ""}>
-                <RoleChip role={role} className={gaps.includes(role) ? "" : "opacity-60"} />
-              </span>
-            ))}
-            {(team.lookingForSkills ?? []).slice(0, 2).map((s) => (
-              <Badge key={s}>{s}</Badge>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {team.fit && !team.isMember && team.fit.reasons[0] && (
-        <p className="flex items-start gap-2 text-xs text-emerald-700 dark:text-emerald-300">
-          <span className="mt-[5px] h-1 w-1 shrink-0 rounded-full bg-signal" />
-          {team.fit.reasons[0]}
-        </p>
-      )}
-      {typeof coverage === "number" && <Meter value={coverage} tone="success" />}
-
-      <div className="mt-auto flex items-center justify-between pt-1">
+      <div className="hidden shrink-0 items-center gap-4 sm:flex">
         <div className="flex -space-x-2">
-          {team.members.slice(0, 4).map((m) => (
+          {team.members.slice(0, 3).map((m) => (
             <span key={m.id} className="rounded-full ring-2 ring-surface">
-              <Avatar name={m.user.name} src={m.user.avatarUrl} size={28} />
+              <Avatar name={m.user.name} src={m.user.avatarUrl} size={26} />
             </span>
           ))}
         </div>
-        <div className="flex items-center gap-2">
-          {team.fit && !team.isMember && <Badge tone={tone as any}>{status}</Badge>}
-          <span className="flex items-center gap-1.5 font-mono text-xs text-ink-faint">
-            <Users size={13} /> {team.members.length}/{cap}
-          </span>
-        </div>
+        <span className="flex w-10 items-center gap-1 font-mono text-xs text-ink-faint">
+          <Users size={12} /> {team.members.length}/{cap}
+        </span>
+        {team.fit && !team.isMember ? <FitRing value={team.fit.score} size={40} stroke={3.5} label="Fit for you" /> : <span className="w-10" />}
       </div>
     </Link>
   );

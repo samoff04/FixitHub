@@ -11,6 +11,7 @@ A platform for college students to find teammates for hackathons and projects, m
 ![alt text](docs/image-2.png)
 ![alt text](docs/image-3.png)
 ![alt text](docs/image-4.png)
+![alt text](docs/image-5.png)
 
 ## What it does
 
@@ -25,6 +26,9 @@ A platform for college students to find teammates for hackathons and projects, m
 - Team chemistry score and best meeting times, worked out from each member's timezone and availability
 - Event idea board: pitch an idea, back the ones you'd build, turn one into a team
 - Peer endorsements from people you've teamed with, shown as a collaboration reputation
+- Match explainer: every score is broken down into skills, roles, goals and availability points
+- Team task board (To do, In progress, Done) with assignees and realtime updates for members
+- Showcase: team leaders publish what they built, other students upvote it
 
 ## Run locally
 
@@ -39,7 +43,7 @@ npm run dev
 
 ```
 FixitHub/
-├── .github/
+├── .github/       
 ├── prisma/        
 ├── public/
 ├── tests/

@@ -10,7 +10,7 @@ import { Avatar, Button, Card, EmptyState, PageHeader } from "@/components/ui";
 import { ConnectionRequests } from "@/components/connection-requests";
 import { TeamRequestsPanel } from "@/components/team-requests-panel";
 import { Tabs } from "@/components/motion";
-import { useToast } from "@/components/providers";
+import { useConfirm, useToast } from "@/components/providers";
 import { api } from "@/lib/api";
 import { keys } from "@/lib/keys";
 import { roleLabel } from "@/lib/constants";
@@ -18,6 +18,7 @@ import { roleLabel } from "@/lib/constants";
 export default function NetworkPage() {
   const router = useRouter();
   const { push } = useToast();
+  const confirm = useConfirm();
   const { data, mutate } = useSWR(keys.connections);
   const [tab, setTab] = useState<"requests" | "connections" | "sent">("requests");
   const [busy, setBusy] = useState<string | null>(null);
@@ -37,7 +38,12 @@ export default function NetworkPage() {
   }
 
   async function remove(userId: string, name: string) {
-    if (!window.confirm(`Remove ${name} from your connections?`)) return;
+    const ok = await confirm({
+      title: `Remove ${name}?`,
+      description: "You'll no longer be connected. You can send a new request later.",
+      confirmLabel: "Remove connection",
+    });
+    if (!ok) return;
     setBusy("r" + userId);
     try {
       await api(`/api/connections/${userId}`, { method: "DELETE" });
@@ -76,7 +82,7 @@ export default function NetworkPage() {
           (connections.length === 0 ? (
             <EmptyState icon={Users} title="No connections yet" description="Find teammates in Discover and send a request." action={<Link href="/discover"><Button variant="secondary" size="sm">Go to Discover</Button></Link>} />
           ) : (
-            <Card className="p-0">
+            <div className="rounded-xl border border-line bg-surface ">
               <ul className="stagger divide-y divide-line">
                 {connections.map((u, i) => (
                   <li key={u.id} style={{ ["--i" as any]: Math.min(i, 10) }} className="flex items-center gap-3 px-5 py-3.5">
@@ -94,13 +100,13 @@ export default function NetworkPage() {
                   </li>
                 ))}
               </ul>
-            </Card>
+            </div>
           ))}
         {tab === "sent" &&
           (outgoing.length === 0 ? (
             <EmptyState icon={Users} title="No pending requests" description="Requests you send will wait here until they respond." />
           ) : (
-            <Card className="p-0">
+            <div className="rounded-xl border border-line bg-surface ">
               <ul className="divide-y divide-line">
                 {outgoing.map((r) => (
                   <li key={r.id} className="flex items-center gap-3 px-5 py-3.5">
@@ -112,7 +118,7 @@ export default function NetworkPage() {
                   </li>
                 ))}
               </ul>
-            </Card>
+            </div>
           ))}
       </div>
     </Page>

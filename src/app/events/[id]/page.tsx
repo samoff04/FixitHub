@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { CalendarDays, CalendarPlus, Check, Link2, MapPin, Plus, Users } from "lucide-react";
 import { Page } from "@/components/page-shell";
-import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, Textarea, Toggle } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, ErrorState, EventTypeTag, RowList, Skeleton, Textarea, Toggle } from "@/components/ui";
 import { TeamBuilder } from "@/components/team-builder";
 import { IdeaBoard } from "@/components/idea-board";
 import { CountUp } from "@/components/motion";
@@ -81,12 +81,11 @@ export default function EventDetailPage() {
 
   return (
     <Page size="lg">
-      <Card className="relative space-y-5 overflow-hidden p-6 md:p-8">
-        <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-brand/[0.07] blur-3xl" />
+      <div className="space-y-5 border-b border-line pb-6">
         <div className="relative flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brand-text">{String(event.type).replace(/_/g, " ")}</p>
-            <h1 className="mt-2 font-display text-3xl font-semibold leading-tight tracking-tight text-ink md:text-4xl">{event.title}</h1>
+            <EventTypeTag type={event.type} />
+            <h1 className="mt-2 text-2xl font-semibold leading-tight tracking-tight text-ink md:text-3xl">{event.title}</h1>
             <p className="mt-2 text-sm text-ink-faint">Hosted by {event.organizer.name}</p>
           </div>
           {!ended &&
@@ -115,25 +114,25 @@ export default function EventDetailPage() {
             <Link2 size={14} /> Copy link
           </Button>
         </div>
-        <dl className="relative grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl bg-ink/[0.03] p-3.5 ring-1 ring-ink/[0.05]">
+        <dl className="grid gap-4 pt-1 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          <div className="border-l-2 border-line pl-3">
             <dt className="mb-1 flex items-center gap-1.5 text-xs text-ink-faint"><CalendarDays size={13} /> When</dt>
             <dd className="text-ink">{formatRange(event.startDate, event.endDate)}</dd>
           </div>
-          <div className="rounded-xl bg-ink/[0.03] p-3.5 ring-1 ring-ink/[0.05]">
+          <div className="border-l-2 border-line pl-3">
             <dt className="mb-1 flex items-center gap-1.5 text-xs text-ink-faint"><MapPin size={13} /> Where</dt>
             <dd className="text-ink">{event.isOnline ? "Online" : event.location ?? "To be announced"}</dd>
           </div>
-          <div className="rounded-xl bg-ink/[0.03] p-3.5 ring-1 ring-ink/[0.05]">
+          <div className="border-l-2 border-line pl-3">
             <dt className="mb-1 flex items-center gap-1.5 text-xs text-ink-faint"><Users size={13} /> Going</dt>
             <dd className="font-mono text-ink"><CountUp value={event._count.participants} /> · {event._count.teams} teams</dd>
           </div>
-          <div className="rounded-xl bg-ink/[0.03] p-3.5 ring-1 ring-ink/[0.05]">
+          <div className="border-l-2 border-line pl-3">
             <dt className="mb-1 text-xs text-ink-faint">Team size</dt>
             <dd className="text-ink">Up to {event.maxTeamSize}</dd>
           </div>
         </dl>
-      </Card>
+      </div>
 
       {joined && !ended && !onTeam && (
         <Card className="mt-4 space-y-3">
@@ -179,14 +178,14 @@ export default function EventDetailPage() {
           </Link>
         )}
       </div>
-      <div className="stagger grid gap-2 sm:grid-cols-2">
-        {event.teams.map((t: any, i: number) => (
-          <Link key={t.id} href={`/teams/${t.id}`} style={{ ["--i" as any]: Math.min(i, 8) }} className="lift flex items-center justify-between spot rounded-xl bg-surface px-4 py-3.5 text-sm ring-1 ring-ink/[0.07]">
+      <RowList>
+        {event.teams.map((t: any) => (
+          <Link key={t.id} href={`/teams/${t.id}`} className="flex items-center justify-between px-4 py-3.5 text-sm transition-colors hover:bg-raised">
             <span className="truncate text-ink">{t.name}</span>
             <span className="text-xs text-ink-faint">{t.members.length}/{Math.min(t.maxMembers, event.maxTeamSize)}</span>
           </Link>
         ))}
-      </div>
+      </RowList>
     </Page>
   );
 }

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
 import { Sparkles, Users } from "lucide-react";
-import { Badge, Button, Card, EmptyState, Skeleton, Textarea } from "./ui";
+import { Badge, Button, Card, EmptyState, RowList, Skeleton, Textarea } from "./ui";
 import { CandidateCard, InviteButton } from "./candidate-card";
 import { Tabs } from "./motion";
 import { TeamCard } from "./team-card";
@@ -60,37 +60,33 @@ export function TeamBuilder({ eventId, iLead, onChanged }: { eventId: string; iL
           data.teams.length === 0 ? (
             <EmptyState icon={Users} title="No teams to join yet" description="Be first — create a team and list what you need. Others will see how well they fit." action={<Link href={`/teams?event=${eventId}`} className={buttonStyles({ variant: "secondary", size: "sm" })}>Create a team</Link>} />
           ) : (
-            <div className="stagger grid gap-4 sm:grid-cols-2">
-              {data.teams.map((t: any, i: number) => (
-                <div key={t.id} style={{ ["--i" as any]: Math.min(i, 8) }}><TeamCard team={t} /></div>
+            <RowList>
+              {data.teams.map((t: any) => (
+                <TeamCard key={t.id} team={t} />
               ))}
-            </div>
+            </RowList>
           )
         )}
         {active === "people" && (
           data.people.length === 0 ? (
             <EmptyState icon={Users} title="Nobody is looking right now" description="People appear here when they join the event and mark themselves as looking for a team." />
           ) : (
-            <div className="stagger grid gap-3 sm:grid-cols-2">
-              {data.people.map((p: any, i: number) => (
-                <div key={p.id} style={{ ["--i" as any]: Math.min(i, 10) }}>
-                  <CandidateCard person={p} action={data.iLead ? <InviteButton loading={busy === p.id} onClick={() => invite(myTeamId!, p.id)} /> : <Link href={`/profile/${p.id}`} className={buttonStyles({ variant: "ghost", size: "sm" })}>View</Link>} />
-                </div>
+            <RowList>
+              {data.people.map((p: any) => (
+                  <CandidateCard key={p.id} person={p} action={data.iLead ? <InviteButton loading={busy === p.id} onClick={() => invite(myTeamId!, p.id)} /> : <Link href={`/profile/${p.id}`} className={buttonStyles({ variant: "ghost", size: "sm" })}>View</Link>} />
               ))}
-            </div>
+</RowList>
           )
         )}
         {active === "recruits" && (
           data.recruits.length === 0 ? (
             <EmptyState icon={Users} title="No recruits available" description="Nobody else is looking for a team yet. Check back as more people register." />
           ) : (
-            <div className="stagger grid gap-3 sm:grid-cols-2">
-              {data.recruits.map((p: any, i: number) => (
-                <div key={p.id} style={{ ["--i" as any]: Math.min(i, 10) }}>
-                  <CandidateCard person={p} action={<InviteButton pending={p.pending} loading={busy === p.id} onClick={() => invite(myTeamId!, p.id)} />} />
-                </div>
+            <RowList>
+              {data.recruits.map((p: any) => (
+                  <CandidateCard key={p.id} person={p} action={<InviteButton pending={p.pending} loading={busy === p.id} onClick={() => invite(myTeamId!, p.id)} />} />
               ))}
-            </div>
+</RowList>
           )
         )}
       </div>

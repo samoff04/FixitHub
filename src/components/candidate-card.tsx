@@ -15,8 +15,8 @@ export function CandidateCard({
   compact?: boolean;
 }) {
   return (
-    <div className="spot flex gap-3.5 rounded-2xl bg-surface p-4 shadow-card ring-1 ring-ink/[0.07]">
-      <FitRing value={person.fit?.score ?? 0} size={48} label="Fit" />
+    <div className="flex gap-3.5 px-4 py-3.5">
+      <FitRing value={person.fit?.score ?? 0} size={42} stroke={3.5} label="Fit" />
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex items-start justify-between gap-2">
           <Link href={`/profile/${person.id}`} className="flex min-w-0 items-center gap-2">

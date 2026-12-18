@@ -7,12 +7,14 @@ import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Award, Check, LogOut, MessageSquare, Send, UserMinus, Users, X } from "lucide-react";
 import { Page } from "@/components/page-shell";
-import { Avatar, Badge, Button, Card, RoleChip, EmptyState, ErrorState, Skeleton, Textarea } from "@/components/ui";
+import { Avatar, Badge, Button, Card, RoleChip, EmptyState, ErrorState, RowList, Skeleton, Textarea } from "@/components/ui";
 import { CandidateCard, InviteButton } from "@/components/candidate-card";
 import { EndorsePanel } from "@/components/endorsements";
+import { TaskBoard } from "@/components/task-board";
+import { ProjectPanel } from "@/components/project-panel";
 import { TeamInsights } from "@/components/team-insights";
 import { FitRing, Meter, Reasons, Tabs } from "@/components/motion";
-import { useSocket, useToast } from "@/components/providers";
+import { useConfirm, useSocket, useToast } from "@/components/providers";
 import { api } from "@/lib/api";
 import { fetcher } from "@/lib/fetcher";
 import { roleLabel } from "@/lib/constants";
@@ -24,6 +26,7 @@ export default function TeamDetailPage() {
   const meId = (session?.user as any)?.id as string | undefined;
   const { socket } = useSocket();
   const { push } = useToast();
+  const confirm = useConfirm();
 
   const { data, error, mutate } = useSWR(`/api/teams/${id}`, fetcher, { keepPreviousData: false });
   const team = data?.team;
@@ -34,9 +37,13 @@ export default function TeamDetailPage() {
   const { data: endorsed, mutate: mutateEndorsed } = useSWR<{ given: Record<string, string[]> }>(team?.isMember ? `/api/teams/${id}/endorsements` : null, fetcher);
   const [endorsing, setEndorsing] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [message, setMessage] = useState("");
-  const [tab, setTab] = useState<"members" | "applications" | "recruit">("members");
+  const [tab, setTab] = useState<"members" | "applications" | "recruit" | "board" | "showcase">("members");
+
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get("tab");
+    if (t === "board" || t === "showcase") setTab(t);
+  }, []);
 
   useEffect(() => {
     if (!socket) return;
@@ -54,12 +61,6 @@ export default function TeamDetailPage() {
       socket.off("request:update", refresh);
     };
   }, [socket, id, mutate, mutateReqs, mutateRecs]);
-
-  useEffect(() => {
-    if (!confirmDelete) return;
-    const t = setTimeout(() => setConfirmDelete(false), 4000);
-    return () => clearTimeout(t);
-  }, [confirmDelete]);
 
   if (error) {
     return (
@@ -82,6 +83,7 @@ export default function TeamDetailPage() {
   }
 
   const isMember: boolean = team.isMember;
+  const view = tab === "board" && !isMember ? "members" : tab;
   const cap: number = team.capacity ?? team.maxMembers;
   const full: boolean = team.isFull;
   const applications: any[] = reqs?.applications ?? [];
@@ -112,7 +114,12 @@ export default function TeamDetailPage() {
   }
 
   async function deleteTeam() {
-    if (!confirmDelete) return setConfirmDelete(true);
+    const ok = await confirm({
+      title: `Delete ${team.name}?`,
+      description: "Members are removed and the team chat is deleted. This can't be undone.",
+      confirmLabel: "Delete team",
+    });
+    if (!ok) return;
     setBusy("delete");
     try {
       await api(`/api/teams/${id}`, { method: "DELETE" });
@@ -158,7 +165,7 @@ export default function TeamDetailPage() {
                     <MessageSquare size={14} /> Team chat
                   </Button>
                   {!isLeader && (
-                    <Button variant="secondary" loading={busy === "leave"} onClick={() => run("leave", () => api(`/api/teams/${id}/members/${meId}`, { method: "DELETE" }), "You left the team.")}>
+                    <Button variant="secondary" loading={busy === "leave"} onClick={async () => { if (await confirm({ title: `Leave ${team.name}?`, description: "You will lose access to the team chat.", confirmLabel: "Leave team" })) run("leave", () => api(`/api/teams/${id}/members/${meId}`, { method: "DELETE" }), "You left the team."); }}>
                       <LogOut size={14} /> Leave
                     </Button>
                   )}
@@ -209,7 +216,7 @@ export default function TeamDetailPage() {
                   {team.isOpen ? "Close recruiting" : "Reopen recruiting"}
                 </Button>
                 <Button variant="danger" size="sm" loading={busy === "delete"} onClick={deleteTeam}>
-                  {confirmDelete ? "Click again to confirm" : "Delete team"}
+                  Delete team
                 </Button>
               </div>
             )}
@@ -217,10 +224,12 @@ export default function TeamDetailPage() {
 
           <div>
             <Tabs
-              value={tab}
+              value={view}
               onChange={setTab}
               tabs={[
                 { value: "members", label: `Members ${team.members.length}/${cap}` },
+                ...(isMember ? [{ value: "board" as const, label: "Board" }] : []),
+                { value: "showcase" as const, label: "Showcase" },
                 ...(isLeader
                   ? [
                       { value: "applications" as const, label: "Requests", count: applications.length },
@@ -230,9 +239,9 @@ export default function TeamDetailPage() {
               ]}
             />
             <div className="mt-4">
-              {tab === "members" && (
-                <Card className="p-0">
-                  <ul className="stagger divide-y divide-line">
+              {view === "members" && (
+                <div className="rounded-xl border border-line bg-surface">
+                  <ul className="divide-y divide-line">
                     {team.members.map((m: any, i: number) => (
                       <li key={m.id} style={{ ["--i" as any]: i }}>
                        <div className="flex items-center justify-between gap-3 px-5 py-3">
@@ -253,7 +262,7 @@ export default function TeamDetailPage() {
                           </Button>
                         )}
                         {isLeader && m.role !== "LEADER" && (
-                          <Button variant="ghost" size="sm" aria-label={`Remove ${m.user.name}`} loading={busy === `remove-${m.userId}`} onClick={() => run(`remove-${m.userId}`, () => api(`/api/teams/${id}/members/${m.userId}`, { method: "DELETE" }), `${m.user.name} was removed.`)}>
+                          <Button variant="ghost" size="sm" aria-label={`Remove ${m.user.name}`} loading={busy === `remove-${m.userId}`} onClick={async () => { if (await confirm({ title: `Remove ${m.user.name}?`, description: "They will lose access to the team and its chat.", confirmLabel: "Remove" })) run(`remove-${m.userId}`, () => api(`/api/teams/${id}/members/${m.userId}`, { method: "DELETE" }), `${m.user.name} was removed.`); }}>
                             <UserMinus size={15} />
                           </Button>
                         )}
@@ -274,15 +283,18 @@ export default function TeamDetailPage() {
                       </li>
                     ))}
                   </ul>
-                </Card>
+                </div>
               )}
 
-              {tab === "applications" && isLeader && (
+              {view === "board" && isMember && <TaskBoard teamId={id} members={team.members} />}
+              {view === "showcase" && <ProjectPanel teamId={id} isLeader={isLeader} />}
+
+              {view === "applications" && isLeader && (
                 <div className="space-y-3">
                   {applications.length === 0 && invites.length === 0 && (
                     <EmptyState icon={Users} title="No pending requests" description="When someone asks to join, you'll see them here ranked by how well they fit." />
                   )}
-                  {applications.map((r) => (
+                  {applications.length > 0 && <RowList>{applications.map((r) => (
                     <CandidateCard
                       key={r.id}
                       person={{ ...r.user, fit: r.fit, note: r.message }}
@@ -297,32 +309,30 @@ export default function TeamDetailPage() {
                         </div>
                       }
                     />
-                  ))}
+                  ))}</RowList>}
                   {invites.length > 0 && (
                     <>
                       <p className="pt-2 text-xs font-medium uppercase tracking-wide text-ink-faint">Invites sent</p>
-                      {invites.map((r) => (
+                      <RowList>{invites.map((r) => (
                         <CandidateCard key={r.id} compact person={{ ...r.user, fit: r.fit }} action={<Button size="sm" variant="ghost" onClick={() => run(`cancel-${r.id}`, () => api(`/api/team-requests/${r.id}`, { method: "PATCH", body: { action: "cancel" } }), "Invite withdrawn.")}>Withdraw</Button>} />
-                      ))}
+                      ))}</RowList>
                     </>
                   )}
                 </div>
               )}
 
-              {tab === "recruit" && isLeader && (
+              {view === "recruit" && isLeader && (
                 <div className="space-y-3">
                   {!recs ? (
                     <Skeleton className="h-24 rounded-xl" />
                   ) : recs.candidates.length === 0 ? (
                     <EmptyState icon={Users} title="No candidates yet" description={team.eventId || team.event ? "Nobody registered for this event is looking for a team right now." : "No other profiles to suggest yet."} />
                   ) : (
-                    <div className="stagger space-y-3">
-                      {recs.candidates.map((c: any, i: number) => (
-                        <div key={c.id} style={{ ["--i" as any]: i }}>
-                          <CandidateCard person={c} action={<InviteButton pending={c.pending} loading={busy === `invite-${c.id}`} onClick={() => invite(c.id)} />} />
-                        </div>
+                    <RowList>
+                      {recs.candidates.map((c: any) => (
+                        <CandidateCard key={c.id} person={c} action={<InviteButton pending={c.pending} loading={busy === `invite-${c.id}`} onClick={() => invite(c.id)} />} />
                       ))}
-                    </div>
+                    </RowList>
                   )}
                 </div>
               )}
@@ -330,7 +340,7 @@ export default function TeamDetailPage() {
           </div>
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-28 lg:self-start">
+        <aside className="space-y-4 lg:sticky lg:top-8 lg:self-start">
           {isMember && <TeamInsights teamId={id} />}
           <Card className="space-y-4 p-5">
             <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-faint">Team coverage</p>
